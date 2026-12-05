@@ -8,23 +8,55 @@
     xmlns:vm="using:Boyut.App.ViewModels"
     NavigationCacheMode="Required">
 
-    <Grid Padding="{StaticResource DensePagePadding}" RowSpacing="12">
+    <Grid Padding="{StaticResource DensePagePadding}" RowSpacing="10">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- What to compare -->
-        <StackPanel Spacing="12">
-            <StackPanel>
-                <TextBlock Style="{StaticResource PageTitle}" Text="Değişimler" />
-                <TextBlock
-                    Style="{StaticResource Secondary}"
-                    Text="Aynı klasörün iki taramasını karşılaştırır: ne büyüdü, ne eklendi, ne silindi."
-                    TextWrapping="Wrap" />
-            </StackPanel>
+        <!-- Header + pickers -->
+        <StackPanel Spacing="10">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageTitle}" Text="Değişimler" />
+                    <TextBlock
+                        Style="{StaticResource Secondary}"
+                        Text="Aynı klasörün iki taramasını karşılaştırır: ne büyüdü, ne eklendi, ne silindi."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    VerticalAlignment="Bottom"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    Visibility="{x:Bind ViewModel.HasDiff, Mode=OneWay}">
+                    <Button
+                        Command="{x:Bind ViewModel.ExportCsvCommand}"
+                        ToolTipService.ToolTip="Karşılaştırmayı CSV olarak kaydet">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon FontSize="14" Glyph="&#xEDE1;" />
+                            <TextBlock Text="CSV" />
+                        </StackPanel>
+                    </Button>
+                    <ToggleButton
+                        AutomationProperties.Name="Fark haritası bölmesi"
+                        IsChecked="{x:Bind ViewModel.ShowDetails, Mode=TwoWay}"
+                        ToolTipService.ToolTip="Fark haritasını göster / gizle">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon FontSize="14" Glyph="&#xE8A0;" />
+                            <TextBlock Text="Fark haritası" />
+                        </StackPanel>
+                    </ToggleButton>
+                </StackPanel>
+            </Grid>
+
             <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -59,19 +91,20 @@
             </Grid>
         </StackPanel>
 
-        <!-- Summary -->
+        <!-- Summary + Trend chart -->
         <Grid
             Grid.Row="1"
-            ColumnSpacing="12"
+            ColumnSpacing="10"
             Visibility="{x:Bind ViewModel.HasDiff, Mode=OneWay}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="2*" />
             </Grid.ColumnDefinitions>
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
+            <Border Padding="14,10" Style="{StaticResource Card}">
+                <StackPanel VerticalAlignment="Center">
                     <TextBlock Style="{StaticResource CardLabel}" Text="Toplam değişim" />
                     <TextBlock
                         Foreground="{x:Bind services:Ui.Brush(ViewModel.TotalDeltaColor), Mode=OneWay}"
@@ -79,22 +112,36 @@
                         Text="{x:Bind ViewModel.TotalDeltaText, Mode=OneWay}" />
                 </StackPanel>
             </Border>
-            <Border Grid.Column="1" Style="{StaticResource Card}">
-                <StackPanel>
+            <Border Grid.Column="1" Padding="14,10" Style="{StaticResource Card}">
+                <StackPanel VerticalAlignment="Center">
                     <TextBlock Style="{StaticResource CardLabel}" Text="Dosya sayısı" />
                     <TextBlock Style="{StaticResource CardValue}" Text="{x:Bind ViewModel.FilesDeltaText, Mode=OneWay}" />
                 </StackPanel>
             </Border>
-            <Border Grid.Column="2" Style="{StaticResource Card}">
-                <StackPanel>
+            <Border Grid.Column="2" Padding="14,10" Style="{StaticResource Card}">
+                <StackPanel VerticalAlignment="Center">
                     <TextBlock Style="{StaticResource CardLabel}" Text="Boş alan" />
                     <TextBlock Style="{StaticResource CardValue}" Text="{x:Bind ViewModel.FreeDeltaText, Mode=OneWay}" />
                 </StackPanel>
             </Border>
-            <Border Grid.Column="3" Style="{StaticResource Card}">
-                <StackPanel>
+            <Border Grid.Column="3" Padding="14,10" Style="{StaticResource Card}">
+                <StackPanel VerticalAlignment="Center">
                     <TextBlock Style="{StaticResource CardLabel}" Text="Aradaki süre" />
                     <TextBlock Style="{StaticResource CardValue}" Text="{x:Bind ViewModel.SpanText, Mode=OneWay}" />
+                </StackPanel>
+            </Border>
+            <Border
+                Grid.Column="4"
+                Padding="12,8"
+                Style="{StaticResource Card}"
+                Visibility="{x:Bind ViewModel.HasTrend, Mode=OneWay}">
+                <StackPanel Spacing="2">
+                    <TextBlock Style="{StaticResource CardLabel}" Text="Boyut geçmişi (tıkla: karşılaştır)" />
+                    <controls:TrendChart
+                        AfterId="{x:Bind ViewModel.AfterFileId, Mode=OneWay}"
+                        BeforeId="{x:Bind ViewModel.BeforeFileId, Mode=OneWay}"
+                        Items="{x:Bind ViewModel.TrendPoints, Mode=OneWay}"
+                        PointClicked="OnTrendPointClicked" />
                 </StackPanel>
             </Border>
         </Grid>
@@ -104,17 +151,26 @@
                 IsClosable="False"
                 IsOpen="{x:Bind services:Ui.HasText(ViewModel.GrowthText), Mode=OneWay}"
                 Message="{x:Bind ViewModel.GrowthText, Mode=OneWay}"
-                Severity="Warning" />
-            <TextBlock
-                Style="{StaticResource Secondary}"
-                Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
-                TextWrapping="Wrap"
-                Visibility="{x:Bind services:Ui.ShowIf(ViewModel.HasDiff, ViewModel.StatusText), Mode=OneWay}" />
+                Severity="Warning">
+                <InfoBar.ActionButton>
+                    <Button
+                        Command="{x:Bind ViewModel.RevealGrowthTargetCommand}"
+                        Content="Göster"
+                        Visibility="{x:Bind ViewModel.HasGrowthTarget, Mode=OneWay}" />
+                </InfoBar.ActionButton>
+            </InfoBar>
         </StackPanel>
+
+        <TextBlock
+            Grid.Row="3"
+            Style="{StaticResource Secondary}"
+            Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
+            TextWrapping="Wrap"
+            Visibility="{x:Bind services:Ui.ShowIf(ViewModel.HasDiff, ViewModel.StatusText), Mode=OneWay}" />
 
         <!-- Nothing to compare yet -->
         <StackPanel
-            Grid.Row="3"
+            Grid.Row="4"
             MaxWidth="560"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
@@ -132,13 +188,15 @@
                 TextWrapping="Wrap" />
         </StackPanel>
 
-        <!-- Diff tree + actions -->
+        <!-- Diff tree | splitter | Diff Treemap & actions -->
         <Grid
-            Grid.Row="3"
-            ColumnSpacing="12"
+            x:Name="Body"
+            Grid.Row="4"
+            SizeChanged="OnBodySizeChanged"
             Visibility="{x:Bind ViewModel.HasDiff, Mode=OneWay}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
@@ -146,9 +204,38 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
+
+                    <!-- Filter & search bar -->
+                    <Grid
+                        Padding="10,6"
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        BorderThickness="0,0,0,1"
+                        ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox
+                            MinWidth="170"
+                            AutomationProperties.Name="Değişim filtresi"
+                            FontSize="12"
+                            ItemsSource="{x:Bind ViewModel.FilterModes}"
+                            SelectedIndex="{x:Bind ViewModel.FilterIndex, Mode=TwoWay}" />
+                        <TextBox
+                            Grid.Column="1"
+                            MinHeight="28"
+                            AutomationProperties.Name="Değişimlerde ara"
+                            FontSize="12"
+                            IsSpellCheckEnabled="False"
+                            PlaceholderText="Değişimlerde ara… (ad veya yol)"
+                            Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+
                     <controls:GridHeader
+                        Grid.Row="1"
                         Height="36"
                         Padding="12,0"
                         BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
@@ -157,7 +244,7 @@
 
                     <ListView
                         x:Name="DiffList"
-                        Grid.Row="1"
+                        Grid.Row="2"
                         Padding="0,4"
                         DoubleTapped="OnRowDoubleTapped"
                         ItemContainerStyle="{StaticResource DenseListItem}"
@@ -167,7 +254,41 @@
                         SelectionMode="Single">
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="vm:DiffRow">
-                                <Grid controls:Columns.Layout="{x:Bind vm:ChangesViewModel.Current.Columns}" Opacity="{x:Bind Opacity}">
+                                <Grid
+                                    controls:Columns.Layout="{x:Bind vm:ChangesViewModel.Current.Columns}"
+                                    Background="Transparent"
+                                    Opacity="{x:Bind Opacity}">
+                                    <Grid.ContextFlyout>
+                                        <MenuFlyout Opening="OnRowMenuOpening">
+                                            <MenuFlyoutItem Click="OnRevealInTreeClick" Text="Klasör ağacında aç">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xE8B7;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutItem Click="OnRevealInExplorerClick" Text="Gezgin'de göster">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xE838;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutItem Click="OnCopyPathClick" Text="Yolu kopyala">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xE8C8;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutItem Click="OnOpenTerminalClick" Text="Terminalde aç">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xE756;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutSeparator />
+                                            <MenuFlyoutItem Click="OnRecycleClick" Text="Geri Dönüşüm'e taşı">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xE74D;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                        </MenuFlyout>
+                                    </Grid.ContextFlyout>
+
                                     <Grid Margin="{x:Bind services:Ui.Indent(Depth)}" ColumnSpacing="6">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="24" />
@@ -216,43 +337,168 @@
                 </Grid>
             </Border>
 
-            <StackPanel
+            <controls:PaneSplitter
+                x:Name="Splitter"
                 Grid.Column="1"
-                Width="200"
-                Spacing="8">
-                <Button
-                    HorizontalAlignment="Stretch"
-                    Command="{x:Bind ViewModel.RevealInTreeCommand}"
-                    IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="14" Glyph="&#xE8B7;" />
-                        <TextBlock Text="Klasör ağacında aç" />
-                    </StackPanel>
-                </Button>
-                <Button
-                    HorizontalAlignment="Stretch"
-                    Command="{x:Bind ViewModel.RevealInExplorerCommand}"
-                    IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="14" Glyph="&#xE838;" />
-                        <TextBlock Text="Gezgin'de göster" />
-                    </StackPanel>
-                </Button>
-                <Button
-                    HorizontalAlignment="Stretch"
-                    Command="{x:Bind ViewModel.CopyPathCommand}"
-                    IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="14" Glyph="&#xE8C8;" />
-                        <TextBlock Text="Yolu kopyala" />
-                    </StackPanel>
-                </Button>
-                <TextBlock
-                    Margin="0,8,0,0"
-                    Style="{StaticResource CardLabel}"
-                    Text="Yalnızca boyutu değişen öğeler listelenir. Turuncu: büyüdü, yeşil: küçüldü."
-                    TextWrapping="Wrap" />
-            </StackPanel>
+                DragCompleted="OnSplitterDragCompleted"
+                DragStarted="OnSplitterDragStarted"
+                Dragging="OnSplitterDragging"
+                ResetRequested="OnSplitterReset"
+                Visibility="{x:Bind ViewModel.ShowDetails, Mode=OneWay}" />
+
+            <!-- Diff Treemap & selected item actions -->
+            <Border
+                x:Name="DetailsPane"
+                Grid.Column="2"
+                Padding="0"
+                Style="{StaticResource Card}"
+                Visibility="{x:Bind ViewModel.ShowDetails, Mode=OneWay}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Selected diff item header -->
+                    <Grid Padding="14,12,14,8" ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock
+                                MaxLines="1"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{x:Bind ViewModel.SelectedName, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                MaxLines="1"
+                                Style="{StaticResource CardLabel}"
+                                Text="{x:Bind ViewModel.SelectedDetail, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis"
+                                ToolTipService.ToolTip="{x:Bind ViewModel.SelectedDetail, Mode=OneWay}" />
+                        </StackPanel>
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Foreground="{x:Bind services:Ui.Brush(ViewModel.SelectedDeltaColor), Mode=OneWay}"
+                            Style="{StaticResource CardValue}"
+                            Text="{x:Bind ViewModel.SelectedDeltaText, Mode=OneWay}" />
+                    </Grid>
+
+                    <!-- Map caption + legend -->
+                    <Grid
+                        Grid.Row="1"
+                        Padding="14,6"
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        BorderThickness="0,1,0,0"
+                        ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            MaxLines="1"
+                            Style="{StaticResource CardLabel}"
+                            Text="{x:Bind ViewModel.MapCaption, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis" />
+                        <StackPanel
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Border Width="8" Height="8" Background="#EC8E6D" CornerRadius="2" />
+                                <TextBlock Style="{StaticResource CardLabel}" Text="Büyüdü" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Border Width="8" Height="8" Background="#7ECA9F" CornerRadius="2" />
+                                <TextBlock Style="{StaticResource CardLabel}" Text="Küçüldü" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Diff Treemap -->
+                    <controls:TreemapView
+                        Grid.Row="2"
+                        Margin="12,4,12,4"
+                        Items="{x:Bind ViewModel.DiffTiles, Mode=OneWay}"
+                        TileHovered="OnDiffTileHovered"
+                        TileInvoked="OnDiffTileInvoked" />
+
+                    <TextBlock
+                        Grid.Row="3"
+                        Margin="12,2,12,8"
+                        MaxLines="2"
+                        Style="{StaticResource CardLabel}"
+                        Text="{x:Bind ViewModel.MapHoverText, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="Wrap" />
+
+                    <!-- Quick action buttons -->
+                    <Grid
+                        Grid.Row="4"
+                        Padding="12,8"
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        BorderThickness="0,1,0,0"
+                        ColumnSpacing="6"
+                        RowSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Button
+                            HorizontalAlignment="Stretch"
+                            Command="{x:Bind ViewModel.RevealInTreeCommand}"
+                            IsEnabled="{x:Bind ViewModel.CanRevealInTree, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon FontSize="13" Glyph="&#xE8B7;" />
+                                <TextBlock Text="Ağaçta aç" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            Command="{x:Bind ViewModel.RevealInExplorerCommand}"
+                            IsEnabled="{x:Bind ViewModel.CanRevealInTree, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon FontSize="13" Glyph="&#xE838;" />
+                                <TextBlock Text="Gezgin" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            Grid.Row="1"
+                            HorizontalAlignment="Stretch"
+                            Command="{x:Bind ViewModel.CopyPathCommand}"
+                            IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon FontSize="13" Glyph="&#xE8C8;" />
+                                <TextBlock Text="Yolu kopyala" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            Click="OnRecycleClick"
+                            IsEnabled="{x:Bind ViewModel.CanRecycleSelected, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon
+                                    FontSize="13"
+                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                    Glyph="&#xE74D;" />
+                                <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="Geri Dönüşüm" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Grid>
+            </Border>
         </Grid>
     </Grid>
 </Page>

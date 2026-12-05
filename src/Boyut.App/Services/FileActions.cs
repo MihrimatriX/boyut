@@ -1,4 +1,5 @@
 using System.Globalization;
+using Boyut.Core.Analysis;
 using Boyut.Core.Model;
 using Boyut.Core.Persistence;
 using Boyut.Platform.Windows;
@@ -94,6 +95,49 @@ public static class FileActions
         return gone.Count > 0;
     }
 
+    /// <summary>Recycles a path that may belong to a historical snapshot rather than the active scan.</summary>
+    public static async Task<bool> RecycleExternalPathAsync(string path, long sizeBytes, XamlRoot? root)
+    {
+        if (string.IsNullOrWhiteSpace(path) || root is null) return false;
+        if (!File.Exists(path) && !Directory.Exists(path))
+        {
+            Session.Notice = $"Öğe artık diskte bulunmuyor: {path}";
+            Session.NoticeIsError = false;
+            return false;
+        }
+        if (Session.Index is { } active && active.FindByPath(path) > FileIndex.RootNode)
+            return await RecyclePathsAsync([path], root);
+
+        string name = Path.GetFileName(path.TrimEnd('\\', '/'));
+        var dialog = new ContentDialog
+        {
+            XamlRoot = root,
+            Title = "Geri Dönüşüm Kutusu'na taşınsın mı?",
+            Content = $"“{name}” ({Ui.Size(sizeBytes)}) Geri Dönüşüm Kutusu'na taşınacak. Gerekirse oradan geri alabilirsiniz.",
+            PrimaryButtonText = "Taşı",
+            CloseButtonText = "Vazgeç",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        if (await Themed(dialog).ShowAsync() != ContentDialogResult.Primary) return false;
+
+        nint owner = App.MainWindow?.Hwnd ?? 0;
+        var result = await RunSta(() => WindowsShell.SendToRecycleBin([path], owner));
+        bool gone = !File.Exists(path) && !Directory.Exists(path);
+        if (gone)
+        {
+            Session.Notice = $"“{name}” ({Ui.Size(sizeBytes)}) Geri Dönüşüm Kutusu'na taşındı.";
+            Session.NoticeIsError = false;
+        }
+        else if (!result.Success)
+        {
+            Session.Notice = result.Aborted
+                ? "İşlem durduruldu."
+                : $"Öğe taşınamadı (kod {result.ErrorCode}). Kullanımda olabilir ya da yönetici izni gerekebilir.";
+            Session.NoticeIsError = !result.Aborted;
+        }
+        return gone;
+    }
+
     public static async Task ExportCsvAsync(int startNode, bool wholeTree)
     {
         if (Session.Index is not { } index || App.MainWindow is not { } window) return;
@@ -122,6 +166,23 @@ public static class FileActions
         await Task.Run(() => CsvExporter.ExportToFile(result.Path, w =>
             CsvExporter.ExportNodes(index, w, nodes, CultureInfo.GetCultureInfo("tr-TR"))));
         Session.Notice = $"CSV kaydedildi: {result.Path}";
+        Session.NoticeIsError = false;
+    }
+
+    public static async Task ExportDiffCsvAsync(SnapshotDiff diff, DiffFilter filter)
+    {
+        if (App.MainWindow is not { } window) return;
+        var picker = new FileSavePicker(window.AppWindow.Id)
+        {
+            SuggestedFileName = $"Boyut - Degisimler - {SafeName(diff.New.Metadata.RootPath)} - {DateTime.Now:yyyy-MM-dd}",
+            CommitButtonText = "Dışa aktar",
+        };
+        picker.FileTypeChoices.Add("CSV (Excel)", [".csv"]);
+        var result = await picker.PickSaveFileAsync();
+        if (result is null) return;
+        await Task.Run(() => CsvExporter.ExportToFile(result.Path, w =>
+            CsvExporter.ExportDiff(diff, w, maxDepth: 6, filter: filter, culture: CultureInfo.GetCultureInfo("tr-TR"))));
+        Session.Notice = $"Değişim CSV kaydedildi: {result.Path}";
         Session.NoticeIsError = false;
     }
 

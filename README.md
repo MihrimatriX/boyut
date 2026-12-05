@@ -32,34 +32,41 @@ Komut satırı sürümü:
 ```powershell
 dotnet run --project src/Boyut.Cli -- scan C:\ --depth 2
 dotnet run --project src/Boyut.Cli -- search C:\ "*.mp4;*.mkv size:>1gb"
-dotnet run --project src/Boyut.Cli -- cleanup D:\Projeler
-dotnet run --project src/Boyut.Cli -- dupes D:\Fotoğraflar --min-size 5mb
-dotnet run --project src/Boyut.Cli -- diff C:\                 # geçmişteki son iki tarama
+dotnet run --project src/Boyut.Cli -- cleanup D:\Projeler --exclude "D:\Projeler\Eski\node_modules"
+dotnet run --project src/Boyut.Cli -- dupes D:\Fotoğraflar --min-size 5mb --keep newest
+dotnet run --project src/Boyut.Cli -- diff C:\ --filter grown --csv fark.csv
+dotnet run --project src/Boyut.Cli -- history --prune           # tarama geçmişi ve akıllı budama
 dotnet run --project src/Boyut.Cli -- refresh C:\              # değişiklik günlüğüyle güncelle
 ```
 
 ## Arayüz
 
-- **Klasör ağacı** (TreeSize düzeni): her satırın adının arkasında, üst klasördeki payı kadar uzanan ve düzeye göre renk değiştiren bir çubuk. Sütunlar: Boyut, Diskte, Pay, Dosya, Klasör (alt klasör sayısı), Değiştirilme. Başlığa tıklayınca sıralar, kenarından sürükleyince genişlik değişir, sağ tıkla sütun gizlenir. Pencere daralınca önemsiz sütunlar kendiliğinden çekilir.
+- **Klasör ağacı** (TreeSize düzeni): her satırın adının arkasında, üst klasördeki payı kadar uzanan ve düzeye göre renk değiştiren bir çubuk. Anlık ağaç filtresi (metin, joker, yalnızca klasörler, boşları gizle), düzenlenebilir adres çubuğu (`Ctrl+L`), geri/ileri gezinme geçmişi (`Alt+←`/`Alt+→` ve fare yan tuşları) ve çoklu seçimle toplu işlem çubuğu. Sütunlar: Boyut, Diskte, Pay, Dosya, Klasör (alt klasör sayısı), Değiştirilme. Başlığa tıklayınca sıralar, kenarından sürükleyince genişlik değişir, sağ tıkla sütun gizlenir. Pencere daralınca önemsiz sütunlar kendiliğinden çekilir.
 - **Genişlet**: ağacı 1–4 düzeye kadar tek seferde açar (her klasörde en büyük 50 öğe, toplam 3.000 satır sınırıyla), **Tümünü daralt** kapatır.
 - **Ayrıntı bölmesi** (sağda, sürüklenebilir bölücüyle; genişlik ve açık sekme hatırlanır). Seçili klasörü, dosya seçiliyse onun klasörünü anlatır:
-  - *Harita*: iki düzeyli treemap; büyük klasörler kendi içeriğini de gösterir, seçili dosya çerçevelenir.
+  - *Harita*: iki düzeyli treemap; klasör / dosya türü / dosya yaşı renklendirme kipleri, canlı üzerine gelme bilgi çubuğu ve sağ tık bağlam menüsü.
   - *İçerik*: alt öğelerin çubuk grafiği; tıklayınca o klasöre girer.
-  - *Türler*: alt ağaçtaki dosya türleri ve en çok yer kaplayan 40 uzantı.
+  - *Türler*: alt ağaçtaki dosya türleri ve en çok yer kaplayan 40 uzantı (tıklayınca Gelişmiş Arama'ya gider).
   - *Dosyalar*: alt ağaçtaki en büyük 100 dosya.
   - *Bilgi*: boyut, diskte kapladığı, dosya ve alt klasör sayısı, paylar, öznitelikler ve işlemler.
-- **Durum çubuğu**: taranan kök, toplam, dosya ve klasör sayısı, tarama motoru ve süresi, sürücüdeki boş alan (doluluk %80'i geçince turuncu, %90'ı geçince kırmızı).
+- **Değişimler**: kronolojik boyut geçmişi grafiği, fark filtresi/arama, sürüklenebilir bölücülü **Fark Haritası** (Diff Treemap) ve CSV dışa aktarma.
+- **Temizlik ve Kopya Dosyalar**: konum bazında seçim, yoksayma listesi, güvenli temizlik filtresi, tek tıkla kopyalanabilir CLI komutları, yapay zeka/IDE/paket yöneticisi/medya önbellek kuralları ve etkileşimli **Kopya dosyalar** sekmesi (koruma stratejisi seçimi, dosya bazında seçim, tüm kopyalar uyarısı).
+- **Durum çubuğu & genel kullanım**: taranan kök, toplam, dosya ve klasör sayısı, tarama motoru ve süresi, sürücüdeki boş alan (doluluk %80'i geçince turuncu, %90'ı geçince kırmızı); her sayfada sürükle-bırak desteği, pencere konumu/boyutu hatırlama ve tek örnek (single-instance) pencere odaklama.
 
 | Kısayol | İşlev |
 |---|---|
 | Ctrl+O | Klasör seç ve tara |
 | Ctrl+F | Bu taramada ara |
+| Ctrl+L | Adres çubuğuna odaklan / yol yaz |
 | F5 | Değişiklik günlüğüyle güncelle |
+| Alt+← / Alt+→ | Gezinme geçmişinde geri / ileri (fare yan tuşları da çalışır) |
 | Alt+↑ / Geri | Üst klasör |
 | → / ← | Klasörü aç / kapat (kapalıysa üst klasöre çık) |
 | Enter, çift tık | Aç / kapat |
-| Ctrl+C | Seçili öğenin yolunu kopyala |
+| Ctrl+C | Seçili öğelerin yolunu kopyala |
 | Del | Geri Dönüşüm Kutusu'na taşı |
+| Ctrl+1..5 | Sayfalar arası geçiş |
+| F1 | Klavye kısayolları penceresi |
 
 ## Mimari
 
@@ -156,7 +163,7 @@ GitHub Actions (`.github/workflows/build.yml`) her gönderimde testleri, CLI'ı,
 - [x] USN Journal ile artımlı güncelleme (yönetici gerekmez)
 - [x] Windows 11'in yeni sağ tık menüsü (`IExplorerCommand` + sparse package)
 - [x] Zamanlanmış taramalar ve eşik uyarıları
-- [ ] Farkı treemap'te gösterme
-- [ ] Tek örnek: bildirimden açılınca var olan pencereye geçme
+- [x] Farkı treemap'te gösterme
+- [x] Tek örnek: bildirimden açılınca var olan pencereye geçme
 - [ ] Ağ paylaşımları (Pro)
 - [ ] .resw ile İngilizce yerelleştirme

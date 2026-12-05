@@ -274,11 +274,33 @@ public sealed partial class SearchViewModel : ObservableObject
         IsSearching = false;
     }
 
+    public void RemoveToken(TokenChip chip)
+    {
+        // First check if it came from one of the quick-filter dropdowns.
+        string raw = chip.Token.Value;
+        if (chip.Token.Kind == QueryTokenKind.Size && SizeFilter > 0) { SizeFilter = 0; return; }
+        if (chip.Token.Kind == QueryTokenKind.Age && DateFilter > 0) { DateFilter = 0; return; }
+        if ((chip.Token.Kind == QueryTokenKind.Type || chip.Token.Kind == QueryTokenKind.Kind) && TypeFilter > 0) { TypeFilter = 0; return; }
+
+        // Otherwise strip matching token from QueryText.
+        var parts = QueryText.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+        string needle = (chip.Token.Negated ? "-" : "") + raw;
+        int idx = parts.FindIndex(p => p.Equals(needle, StringComparison.OrdinalIgnoreCase) ||
+                                       p.EndsWith(":" + raw, StringComparison.OrdinalIgnoreCase) ||
+                                       p.EndsWith(":\"" + raw + "\"", StringComparison.OrdinalIgnoreCase));
+        if (idx >= 0)
+        {
+            parts.RemoveAt(idx);
+            QueryText = string.Join(' ', parts);
+        }
+    }
+
     private void Fill()
     {
         Results.Clear();
         if (Session.Index is { } index)
         {
+            long maxSize = lastResult.Nodes.Length > 0 ? index.Size(lastResult.Nodes[0]) : 0;
             IEnumerable<int> nodes = lastResult.Nodes;
             nodes = (Columns.SortKey, Columns.SortDescending) switch
             {
@@ -291,7 +313,7 @@ public sealed partial class SearchViewModel : ObservableObject
                 ("size", false) => nodes.OrderBy(index.Size),
                 _ => nodes,
             };
-            foreach (int n in nodes) Results.Add(ResultRow.Create(index, n));
+            foreach (int n in nodes) Results.Add(ResultRow.Create(index, n, maxSize));
         }
         OnPropertyChanged(nameof(HasResults));
         OnPropertyChanged(nameof(ShowEmpty));
@@ -302,6 +324,14 @@ public sealed partial class SearchViewModel : ObservableObject
     // ---- actions on the selection -----------------------------------------------------------
 
     public void Reveal(ResultRow row) => FileActions.Reveal(row.FullPath);
+
+    public void Open(ResultRow row) => FileActions.Open(row.FullPath);
+
+    public void OpenTerminal(ResultRow row)
+    {
+        string? folder = row.IsDirectory ? row.FullPath : row.Folder;
+        if (!string.IsNullOrEmpty(folder)) FileActions.OpenTerminal(folder);
+    }
 
     public void ShowInTree(ResultRow row)
     {
@@ -323,6 +353,7 @@ public sealed partial class ResultRow : ObservableObject
     public string Folder { get; init; } = "";
     public string FullPath { get; init; } = "";
     public string SizeText { get; init; } = "";
+    public double SharePercent { get; init; }
     public string ModifiedText { get; init; } = "";
     public string Badge { get; init; } = "";
     public Color BadgeColor { get; init; }
@@ -331,24 +362,26 @@ public sealed partial class ResultRow : ObservableObject
     public string Attributes { get; init; } = "";
     public bool IsLarge { get; init; }
 
-    public static ResultRow Create(FileIndex index, int node)
+    public static ResultRow Create(FileIndex index, int node, long maxSize = 0)
     {
         bool dir = index.IsDirectory(node);
         var ext = index.ExtensionSpan(node);
         string folder = index.GetFullPath(index.Parent(node));
+        long size = index.Size(node);
         return new ResultRow
         {
             Node = node,
             Name = index.GetName(node),
             Folder = folder,
             FullPath = index.GetFullPath(node),
-            SizeText = Ui.Size(index.Size(node)),
+            SizeText = Ui.Size(size),
+            SharePercent = maxSize > 0 ? Math.Clamp(size * 100.0 / maxSize, 0, 100) : 0,
             ModifiedText = Ui.ShortDate(index.ModifiedUtc(node)),
             Badge = dir ? "" : ext.IsEmpty ? "—" : ext.Length > 5 ? ext[..5].ToString().ToUpperInvariant() : ext.ToString().ToUpperInvariant(),
             BadgeColor = Ui.CategoryColor(FileCategories.Classify(index, node)),
             IsDirectory = dir,
             Attributes = CsvExporter.DescribeAttributes(index, node),
-            IsLarge = index.Size(node) >= 1L << 30,
+            IsLarge = size >= 1L << 30,
         };
     }
 }

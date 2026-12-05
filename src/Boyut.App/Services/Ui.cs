@@ -39,6 +39,7 @@ public static class Ui
     public static Visibility ShowIf(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
     public static Visibility ShowIf(bool condition, string? text) => condition && !string.IsNullOrEmpty(text) ? Visibility.Visible : Visibility.Collapsed;
     public static Visibility ShowIfAny(int count) => count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public static Visibility ShowIfMoreThan(int count, int threshold) => count > threshold ? Visibility.Visible : Visibility.Collapsed;
     public static bool Not(bool value) => !value;
     public static bool HasText(string? text) => !string.IsNullOrEmpty(text);
     public static string DuplicateButton(bool running) => running ? "Durdur" : "Kopyaları bul";
@@ -56,6 +57,46 @@ public static class Ui
         Hex("#8AB8EE"), Hex("#F3B37C"), Hex("#8FD0AE"), Hex("#C6A9EC"), Hex("#F0A5B7"),
         Hex("#E3CA74"), Hex("#A5BCCD"), Hex("#9DD3E0"), Hex("#D9B8A0"), Hex("#B9D58A"),
     ];
+
+    /// <summary>Age heatmap colours for treemap tiles: warm for recently modified, cool slate for very old files.</summary>
+    public static Color AgeColor(DateTime? modifiedUtc, DateTime nowUtc)
+    {
+        if (modifiedUtc is not { } m) return Hex("#C2CBD4");
+        double days = (nowUtc - m).TotalDays;
+        return days switch
+        {
+            <= 7 => Hex("#F3A678"),
+            <= 30 => Hex("#F2CF7E"),
+            <= 182 => Hex("#9BD1A6"),
+            <= 365 => Hex("#8ECAE6"),
+            <= 1095 => Hex("#A7B7E8"),
+            _ => Hex("#B8C3CE"),
+        };
+    }
+
+    /// <summary>Diff treemap colours: warm coral/amber for growth, emerald/mint for shrinkage.</summary>
+    public static Color DiffTileColor(long delta, bool addedOrRemoved) => delta switch
+    {
+        > 0 => addedOrRemoved ? Hex("#EC8E6D") : Hex("#F2B17A"),
+        < 0 => addedOrRemoved ? Hex("#7ECA9F") : Hex("#9ED9B7"),
+        _ => Hex("#C9CED3"),
+    };
+
+    public static string CategoryQueryKey(FileCategory category) => category switch
+    {
+        FileCategory.Folder => "folder",
+        FileCategory.Video => "video",
+        FileCategory.Audio => "audio",
+        FileCategory.Image => "image",
+        FileCategory.Document => "document",
+        FileCategory.Archive => "archive",
+        FileCategory.DiskImage => "diskimage",
+        FileCategory.Code => "code",
+        FileCategory.Executable => "app",
+        FileCategory.GameAsset => "game",
+        FileCategory.System => "system",
+        _ => "other",
+    };
 
     public static Color CategoryColor(FileCategory category) => category switch
     {
@@ -130,6 +171,8 @@ public static class Ui
     public const string GlyphLink = "";
     public const string GlyphCloud = "";
     public const string GlyphMore = "";
+    public const string GlyphChevronDown = "\uE70D";
+    public const string GlyphChevronRight = "\uE76C";
 }
 
 /// <summary>Star widths for a two-column "filled / empty" bar.</summary>

@@ -30,15 +30,21 @@ public sealed partial class HomePage : Page, IRefreshable
     private void OnDragOver(object sender, DragEventArgs e)
     {
         if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
+        e.Handled = true;
         e.AcceptedOperation = DataPackageOperation.Link;
         e.DragUIOverride.Caption = "Boyut ile analiz et";
         DropOutline.StrokeThickness = 3;
     }
 
-    private void OnDragLeave(object sender, DragEventArgs e) => DropOutline.StrokeThickness = 1;
+    private void OnDragLeave(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        DropOutline.StrokeThickness = 1;
+    }
 
     private async void OnDrop(object sender, DragEventArgs e)
     {
+        e.Handled = true;
         DropOutline.StrokeThickness = 1;
         if (!e.DataView.Contains(StandardDataFormats.StorageItems) || App.MainWindow is not { } window) return;
         var items = await e.DataView.GetStorageItemsAsync();

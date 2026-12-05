@@ -43,9 +43,11 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Toolbar: address bar + commands -->
-            <Grid ColumnSpacing="8">
+            <!-- Toolbar: navigation + editable address bar + commands -->
+            <Grid ColumnSpacing="6">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -54,6 +56,28 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Button
+                    AutomationProperties.Name="Geri"
+                    Command="{x:Bind ViewModel.GoBackCommand}"
+                    IsEnabled="{x:Bind ViewModel.CanGoBack, Mode=OneWay}"
+                    ToolTipService.ToolTip="Geri (Alt+←)">
+                    <Button.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="Left" Modifiers="Menu" />
+                    </Button.KeyboardAccelerators>
+                    <FontIcon FontSize="14" Glyph="&#xE72B;" />
+                </Button>
+                <Button
+                    Grid.Column="1"
+                    AutomationProperties.Name="İleri"
+                    Command="{x:Bind ViewModel.GoForwardCommand}"
+                    IsEnabled="{x:Bind ViewModel.CanGoForward, Mode=OneWay}"
+                    ToolTipService.ToolTip="İleri (Alt+→)">
+                    <Button.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="Right" Modifiers="Menu" />
+                    </Button.KeyboardAccelerators>
+                    <FontIcon FontSize="14" Glyph="&#xE72A;" />
+                </Button>
+                <Button
+                    Grid.Column="2"
                     AutomationProperties.Name="Üst klasör"
                     Command="{x:Bind ViewModel.GoUpCommand}"
                     IsEnabled="{x:Bind ViewModel.CanGoUp, Mode=OneWay}"
@@ -64,9 +88,9 @@
                     <FontIcon FontSize="14" Glyph="&#xE74A;" />
                 </Button>
                 <Border
-                    Grid.Column="1"
+                    Grid.Column="3"
                     MinHeight="32"
-                    Padding="10,0"
+                    Padding="10,0,4,0"
                     Background="{ThemeResource ControlFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
                     BorderThickness="1"
@@ -75,6 +99,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <FontIcon
                             VerticalAlignment="Center"
@@ -82,14 +107,44 @@
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Glyph="&#xE8B7;" />
                         <BreadcrumbBar
+                            x:Name="PathCrumbs"
                             Grid.Column="1"
                             VerticalAlignment="Center"
                             ItemClicked="OnCrumbClicked"
                             ItemsSource="{x:Bind ViewModel.Crumbs}" />
+                        <TextBox
+                            x:Name="PathEditBox"
+                            Grid.Column="1"
+                            Grid.ColumnSpan="2"
+                            Margin="-4,0,0,0"
+                            VerticalAlignment="Center"
+                            BorderThickness="0"
+                            FontFamily="{StaticResource MonoFont}"
+                            FontSize="12"
+                            IsSpellCheckEnabled="False"
+                            KeyDown="OnPathEditKeyDown"
+                            LostFocus="OnPathEditLostFocus"
+                            PlaceholderText="Klasör yolu yazın ve Enter'a basın…"
+                            Visibility="Collapsed" />
+                        <Button
+                            x:Name="EditPathButton"
+                            Grid.Column="2"
+                            Width="28"
+                            Height="26"
+                            Padding="0"
+                            AutomationProperties.Name="Yolu düzenle"
+                            Click="OnEditPathClick"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            ToolTipService.ToolTip="Yol yaz veya kopyala (Ctrl+L)">
+                            <Button.KeyboardAccelerators>
+                                <KeyboardAccelerator Key="L" Modifiers="Control" />
+                            </Button.KeyboardAccelerators>
+                            <FontIcon FontSize="12" Glyph="&#xE70F;" />
+                        </Button>
                     </Grid>
                 </Border>
                 <DropDownButton
-                    Grid.Column="2"
+                    Grid.Column="4"
                     AutomationProperties.Name="Genişlet"
                     ToolTipService.ToolTip="Ağacı belirli bir düzeye kadar aç ya da hepsini kapat">
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -120,7 +175,7 @@
                     </DropDownButton.Flyout>
                 </DropDownButton>
                 <DropDownButton
-                    Grid.Column="3"
+                    Grid.Column="5"
                     AutomationProperties.Name="Dışa aktar"
                     ToolTipService.ToolTip="CSV ya da tarama dosyası olarak kaydet">
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -138,14 +193,14 @@
                     </DropDownButton.Flyout>
                 </DropDownButton>
                 <ToggleButton
-                    Grid.Column="4"
+                    Grid.Column="6"
                     AutomationProperties.Name="Ayrıntı bölmesi"
                     IsChecked="{x:Bind ViewModel.ShowDetails, Mode=TwoWay}"
                     ToolTipService.ToolTip="Ayrıntı bölmesini göster / gizle">
                     <FontIcon FontSize="14" Glyph="&#xE8A0;" />
                 </ToggleButton>
                 <SplitButton
-                    Grid.Column="5"
+                    Grid.Column="7"
                     AutomationProperties.Name="Güncelle"
                     Command="{x:Bind ViewModel.RefreshCommand}"
                     IsEnabled="{x:Bind services:Ui.Not(ViewModel.Session.IsScanning), Mode=OneWay}"
@@ -178,9 +233,70 @@
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
+
+                        <!-- Inline quick filter strip -->
+                        <Grid
+                            Padding="10,6"
+                            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                            BorderThickness="0,0,0,1"
+                            ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox
+                                x:Name="TreeFilterBox"
+                                MinHeight="28"
+                                AutomationProperties.Name="Ağaç filtresi"
+                                FontSize="12"
+                                IsSpellCheckEnabled="False"
+                                PlaceholderText="Ağaçta filtrele… (ör. node_modules, *.mp4;*.mkv)"
+                                Text="{x:Bind ViewModel.FilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource CardLabel}"
+                                Text="{x:Bind ViewModel.FilterStatus, Mode=OneWay}"
+                                Visibility="{x:Bind services:Ui.ShowIf(ViewModel.FilterStatus), Mode=OneWay}" />
+                            <ToggleButton
+                                Grid.Column="2"
+                                Padding="8,4"
+                                AutomationProperties.Name="Yalnızca klasörler"
+                                Content="Klasörler"
+                                FontSize="12"
+                                IsChecked="{x:Bind ViewModel.FoldersOnly, Mode=TwoWay}"
+                                ToolTipService.ToolTip="Yalnızca klasörleri göster" />
+                            <ToggleButton
+                                Grid.Column="3"
+                                Padding="8,4"
+                                AutomationProperties.Name="Boşları gizle"
+                                Content="Dolu"
+                                FontSize="12"
+                                IsChecked="{x:Bind ViewModel.HideEmpty, Mode=TwoWay}"
+                                ToolTipService.ToolTip="Boş klasör ve 0 baytlık dosyaları gizle" />
+                            <Button
+                                Grid.Column="4"
+                                Width="28"
+                                Height="28"
+                                Padding="0"
+                                AutomationProperties.Name="Filtreyi temizle"
+                                Command="{x:Bind ViewModel.ClearFilterCommand}"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                ToolTipService.ToolTip="Filtreyi temizle"
+                                Visibility="{x:Bind ViewModel.HasActiveFilter, Mode=OneWay}">
+                                <FontIcon FontSize="12" Glyph="&#xE711;" />
+                            </Button>
+                        </Grid>
+
                         <controls:GridHeader
+                            Grid.Row="1"
                             Height="36"
                             Padding="12,0"
                             BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
@@ -189,14 +305,15 @@
 
                         <ListView
                             x:Name="TreeList"
-                            Grid.Row="1"
+                            Grid.Row="2"
                             Padding="0,4"
                             DoubleTapped="OnRowDoubleTapped"
                             ItemContainerStyle="{StaticResource DenseListItem}"
                             ItemsSource="{x:Bind ViewModel.Rows}"
                             KeyDown="OnTreeKeyDown"
                             SelectedItem="{x:Bind ViewModel.SelectedRow, Mode=TwoWay}"
-                            SelectionMode="Single">
+                            SelectionChanged="OnTreeSelectionChanged"
+                            SelectionMode="Extended">
                             <ListView.ItemTemplate>
                                 <DataTemplate x:DataType="vm:TreeRow">
                                     <Grid
@@ -283,6 +400,7 @@
                                                     <TextBlock
                                                         Grid.Column="1"
                                                         VerticalAlignment="Center"
+                                                        FontWeight="{x:Bind services:Ui.Weight(IsDirectMatch)}"
                                                         Text="{x:Bind Name}"
                                                         TextTrimming="CharacterEllipsis"
                                                         TextWrapping="NoWrap" />
@@ -321,6 +439,44 @@
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
+
+                        <!-- Multi-selection action bar -->
+                        <Grid
+                            Grid.Row="3"
+                            Padding="12,8"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                            BorderThickness="0,1,0,0"
+                            ColumnSpacing="8"
+                            Visibility="{x:Bind ViewModel.HasMultiSelection, Mode=OneWay}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{x:Bind ViewModel.MultiSelectionText, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis" />
+                            <Button
+                                Grid.Column="1"
+                                Click="OnCopySelectedPathsClick"
+                                Content="Yolları kopyala" />
+                            <Button
+                                Grid.Column="2"
+                                Click="OnRecycleMultiClick"
+                                Content="Geri Dönüşüm'e taşı" />
+                            <Button
+                                Grid.Column="3"
+                                Click="OnClearSelectionClick"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                ToolTipService.ToolTip="Seçimi temizle">
+                                <FontIcon FontSize="12" Glyph="&#xE711;" />
+                            </Button>
+                        </Grid>
                     </Grid>
                 </Border>
 
@@ -424,21 +580,59 @@
                         <Grid Grid.Row="3">
                             <!-- Harita -->
                             <Grid
-                                Padding="12,2,12,12"
+                                Padding="12,4,12,12"
                                 RowSpacing="6"
                                 Visibility="{x:Bind services:Ui.Tab(ViewModel.DetailsTab, 0), Mode=OneWay}">
                                 <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox
+                                        MinWidth="150"
+                                        AutomationProperties.Name="Harita renklendirme"
+                                        FontSize="12"
+                                        ItemsSource="{x:Bind ViewModel.TreemapColorModes}"
+                                        SelectedIndex="{x:Bind ViewModel.TreemapColorMode, Mode=TwoWay}" />
+                                    <StackPanel
+                                        Grid.Column="1"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        Visibility="{x:Bind ViewModel.IsAgeColorMode, Mode=OneWay}">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <Border Width="8" Height="8" Background="#F3A678" CornerRadius="2" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="Yeni" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <Border Width="8" Height="8" Background="#9BD1A6" CornerRadius="2" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="6 ay" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <Border Width="8" Height="8" Background="#B8C3CE" CornerRadius="2" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="Eski" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
                                 <controls:TreemapView
+                                    Grid.Row="1"
                                     Items="{x:Bind ViewModel.Tiles, Mode=OneWay}"
                                     SelectedNode="{x:Bind ViewModel.SelectedNode, Mode=OneWay}"
-                                    TileInvoked="OnTileInvoked" />
+                                    TileHovered="OnTileHovered"
+                                    TileInvoked="OnTileInvoked"
+                                    TileRightTapped="OnTileRightTapped" />
                                 <TextBlock
-                                    Grid.Row="1"
+                                    Grid.Row="2"
+                                    MaxLines="2"
                                     Style="{StaticResource CardLabel}"
-                                    Text="Kutu alan = boyut. Bir kutuya tıklayınca o klasöre girersiniz; büyük klasörler içeriklerini de gösterir."
+                                    Text="{x:Bind ViewModel.HoverCaption, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis"
                                     TextWrapping="Wrap" />
                             </Grid>
 
@@ -516,8 +710,8 @@
 
                             <!-- Türler -->
                             <ScrollViewer Visibility="{x:Bind services:Ui.Tab(ViewModel.DetailsTab, 2), Mode=OneWay}">
-                                <StackPanel Padding="16,4,16,16" Spacing="10">
-                                    <Grid>
+                                <StackPanel Padding="10,4,10,16" Spacing="8">
+                                    <Grid Padding="6,0">
                                         <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Dosya türleri" />
                                         <TextBlock
                                             HorizontalAlignment="Right"
@@ -526,93 +720,117 @@
                                     </Grid>
                                     <ItemsRepeater ItemsSource="{x:Bind ViewModel.Categories}">
                                         <ItemsRepeater.Layout>
-                                            <StackLayout Spacing="10" />
+                                            <StackLayout Spacing="2" />
                                         </ItemsRepeater.Layout>
                                         <ItemsRepeater.ItemTemplate>
                                             <DataTemplate x:DataType="vm:CategoryRow">
-                                                <Grid ColumnSpacing="10" RowSpacing="4">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="132" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <Grid.RowDefinitions>
-                                                        <RowDefinition Height="Auto" />
-                                                        <RowDefinition Height="Auto" />
-                                                    </Grid.RowDefinitions>
-                                                    <Border
-                                                        Width="10"
-                                                        Height="10"
-                                                        VerticalAlignment="Center"
-                                                        Background="{x:Bind services:Ui.Brush(Color)}"
-                                                        CornerRadius="3" />
-                                                    <TextBlock Grid.Column="1" Text="{x:Bind Name}" />
-                                                    <TextBlock Grid.Column="2" HorizontalAlignment="Right">
-                                                        <Run FontWeight="SemiBold" Text="{x:Bind SizeText}" /><Run Text="  " /><Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind PercentText}" />
-                                                    </TextBlock>
-                                                    <Grid
-                                                        Grid.Row="1"
-                                                        Grid.Column="1"
-                                                        Height="6"
-                                                        Background="{ThemeResource ControlStrokeColorDefaultBrush}"
-                                                        CornerRadius="3">
+                                                <Button
+                                                    Padding="6,5"
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Stretch"
+                                                    Click="OnTypeRowClick"
+                                                    Style="{StaticResource SubtleButtonStyle}"
+                                                    Tag="{x:Bind QueryToken}"
+                                                    ToolTipService.ToolTip="Bu türdeki dosyaları Gelişmiş Arama'da göster">
+                                                    <Grid ColumnSpacing="10" RowSpacing="4">
                                                         <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="{x:Bind services:BarWidth.Filled(Percent)}" />
-                                                            <ColumnDefinition Width="{x:Bind services:BarWidth.Empty(Percent)}" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="132" />
                                                         </Grid.ColumnDefinitions>
-                                                        <Border Background="{x:Bind services:Ui.Brush(Color)}" CornerRadius="3" />
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                        </Grid.RowDefinitions>
+                                                        <Border
+                                                            Width="10"
+                                                            Height="10"
+                                                            VerticalAlignment="Center"
+                                                            Background="{x:Bind services:Ui.Brush(Color)}"
+                                                            CornerRadius="3" />
+                                                        <TextBlock Grid.Column="1" Text="{x:Bind Name}" />
+                                                        <TextBlock Grid.Column="2" HorizontalAlignment="Right">
+                                                            <Run FontWeight="SemiBold" Text="{x:Bind SizeText}" /><Run Text="  " /><Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind PercentText}" />
+                                                        </TextBlock>
+                                                        <Grid
+                                                            Grid.Row="1"
+                                                            Grid.Column="1"
+                                                            Height="6"
+                                                            Background="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                                            CornerRadius="3">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="{x:Bind services:BarWidth.Filled(Percent)}" />
+                                                                <ColumnDefinition Width="{x:Bind services:BarWidth.Empty(Percent)}" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border Background="{x:Bind services:Ui.Brush(Color)}" CornerRadius="3" />
+                                                        </Grid>
+                                                        <TextBlock
+                                                            Grid.Row="1"
+                                                            Grid.Column="2"
+                                                            HorizontalAlignment="Right"
+                                                            Style="{StaticResource CardLabel}"
+                                                            Text="{x:Bind FilesText}" />
                                                     </Grid>
-                                                    <TextBlock
-                                                        Grid.Row="1"
-                                                        Grid.Column="2"
-                                                        HorizontalAlignment="Right"
-                                                        Style="{StaticResource CardLabel}"
-                                                        Text="{x:Bind FilesText}" />
-                                                </Grid>
+                                                </Button>
                                             </DataTemplate>
                                         </ItemsRepeater.ItemTemplate>
                                     </ItemsRepeater>
 
                                     <TextBlock
-                                        Margin="0,10,0,0"
+                                        Margin="6,8,6,0"
                                         Style="{StaticResource BodyStrongTextBlockStyle}"
                                         Text="Uzantılar" />
                                     <ItemsRepeater ItemsSource="{x:Bind ViewModel.Extensions}">
                                         <ItemsRepeater.Layout>
-                                            <StackLayout Spacing="6" />
+                                            <StackLayout Spacing="2" />
                                         </ItemsRepeater.Layout>
                                         <ItemsRepeater.ItemTemplate>
                                             <DataTemplate x:DataType="vm:CategoryRow">
-                                                <Grid ColumnSpacing="10">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="72" />
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <Border
-                                                        HorizontalAlignment="Left"
-                                                        Background="{x:Bind services:Ui.Brush(Color)}"
-                                                        Style="{StaticResource Pill}">
+                                                <Button
+                                                    Padding="6,4"
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Stretch"
+                                                    Click="OnTypeRowClick"
+                                                    IsEnabled="{x:Bind services:Ui.HasText(QueryToken)}"
+                                                    Style="{StaticResource SubtleButtonStyle}"
+                                                    Tag="{x:Bind QueryToken}"
+                                                    ToolTipService.ToolTip="Bu uzantıdaki dosyaları Gelişmiş Arama'da göster">
+                                                    <Grid ColumnSpacing="10">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="72" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border
+                                                            HorizontalAlignment="Left"
+                                                            Background="{x:Bind services:Ui.Brush(Color)}"
+                                                            Style="{StaticResource Pill}">
+                                                            <TextBlock
+                                                                Style="{StaticResource PillText}"
+                                                                Text="{x:Bind Name}"
+                                                                TextTrimming="CharacterEllipsis" />
+                                                        </Border>
+                                                        <ProgressBar
+                                                            Grid.Column="1"
+                                                            Style="{StaticResource ShareBar}"
+                                                            Value="{x:Bind services:Ui.Clamp100(Percent)}" />
                                                         <TextBlock
-                                                            Style="{StaticResource PillText}"
-                                                            Text="{x:Bind Name}"
-                                                            TextTrimming="CharacterEllipsis" />
-                                                    </Border>
-                                                    <ProgressBar
-                                                        Grid.Column="1"
-                                                        Style="{StaticResource ShareBar}"
-                                                        Value="{x:Bind services:Ui.Clamp100(Percent)}" />
-                                                    <TextBlock
-                                                        Grid.Column="2"
-                                                        MinWidth="150"
-                                                        HorizontalAlignment="Right"
-                                                        HorizontalTextAlignment="Right">
-                                                        <Run FontWeight="SemiBold" Text="{x:Bind SizeText}" /><Run Text="  " /><Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind FilesText}" />
-                                                    </TextBlock>
-                                                </Grid>
+                                                            Grid.Column="2"
+                                                            MinWidth="150"
+                                                            HorizontalAlignment="Right"
+                                                            HorizontalTextAlignment="Right">
+                                                            <Run FontWeight="SemiBold" Text="{x:Bind SizeText}" /><Run Text="  " /><Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind FilesText}" />
+                                                        </TextBlock>
+                                                    </Grid>
+                                                </Button>
                                             </DataTemplate>
                                         </ItemsRepeater.ItemTemplate>
                                     </ItemsRepeater>
+                                    <TextBlock
+                                        Margin="6,4,6,0"
+                                        Style="{StaticResource CardLabel}"
+                                        Text="Bir türe veya uzantıya tıklayarak bu klasörde arayın."
+                                        TextWrapping="Wrap" />
                                 </StackPanel>
                             </ScrollViewer>
 

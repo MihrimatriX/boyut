@@ -46,6 +46,25 @@ public sealed class AppSettings
     public bool TreeDetailsVisible { get; set; } = true;
     public double TreeDetailsWidth { get; set; } = DefaultTreeDetailsWidth;
     public int TreeDetailsTab { get; set; }
+    /// <summary>0 = folder palette, 1 = file category, 2 = modification age heatmap.</summary>
+    public int TreemapColorMode { get; set; }
+
+    // Changes page: diff treemap / details pane on the right.
+    public bool ChangesDetailsVisible { get; set; } = true;
+    public double ChangesDetailsWidth { get; set; } = DefaultTreeDetailsWidth;
+
+    // Window placement restored across launches.
+    public int? WindowX { get; set; }
+    public int? WindowY { get; set; }
+    public int? WindowWidth { get; set; }
+    public int? WindowHeight { get; set; }
+    public bool WindowMaximized { get; set; }
+
+    /// <summary>Paths ignored by cleanup analysis.</summary>
+    public List<string> CleanupExclusions { get; set; } = [];
+
+    /// <summary>Recent global search queries shown as suggestions in the TitleBar search box.</summary>
+    public List<string> RecentQueries { get; set; } = [];
 
     public const double DefaultTreeDetailsWidth = 420;
 }
@@ -102,8 +121,20 @@ public static class SettingsStore
             new() { Name = "Bir yıldır dokunulmamış büyükler", Query = "kind:file size:>1gb age:>1y" },
             new() { Name = "Gizli büyük dosyalar", Query = "attr:hidden kind:file size:>100mb" },
             new() { Name = "Log ve döküm dosyaları", Query = "*.log;*.dmp;*.etl size:>10mb" },
+            new() { Name = "Boş klasörler", Query = "kind:dir size:empty -in:Windows -in:\"Program Files\"" },
         ],
     };
+
+    public static void RememberQuery(string query)
+    {
+        query = query.Trim();
+        if (query.Length == 0) return;
+        var list = Current.RecentQueries;
+        list.RemoveAll(q => string.Equals(q, query, StringComparison.OrdinalIgnoreCase));
+        list.Insert(0, query);
+        if (list.Count > 12) list.RemoveRange(12, list.Count - 12);
+        Save();
+    }
 
     public static void Save()
     {

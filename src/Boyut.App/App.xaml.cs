@@ -1,5 +1,6 @@
 using Boyut.App.Services;
 using Boyut.Core.Persistence;
+using Boyut.Platform.Windows;
 using Microsoft.UI.Xaml;
 
 namespace Boyut.App;
@@ -7,10 +8,12 @@ namespace Boyut.App;
 public partial class App : Application
 {
     private readonly string[] arguments;
+    private readonly SingleInstance? singleInstance;
 
-    public App(string[] arguments)
+    public App(string[] arguments, SingleInstance? singleInstance = null)
     {
         this.arguments = arguments;
+        this.singleInstance = singleInstance;
         InitializeComponent();
         UnhandledException += OnUnhandledException;
     }
@@ -22,8 +25,28 @@ public partial class App : Application
         MainWindow = new MainWindow();
         MainWindow.Activate();
 
+        if (singleInstance is not null)
+        {
+            singleInstance.ArgumentsReceived += forwarded =>
+            {
+                MainWindow?.DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (MainWindow is not { } win) return;
+                    WindowsShell.BringWindowToFront(win.Hwnd);
+                    win.Activate();
+                    HandleArguments(forwarded);
+                });
+            };
+        }
+
+        HandleArguments(arguments);
+    }
+
+    private static void HandleArguments(string[] args)
+    {
+        if (MainWindow is null) return;
         // "Boyut.exe D:\Projeler" (e.g. from an Explorer context-menu entry) or "Boyut.exe tarama.boyut".
-        string? target = arguments.FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal));
+        string? target = args.FirstOrDefault(a => !string.IsNullOrWhiteSpace(a) && !a.StartsWith("--", StringComparison.Ordinal));
         if (target is null) return;
         // Explorer passes drives as "C:\" and the closing quote then arrives as C:" — repair it.
         target = target.Trim().TrimEnd('"');

@@ -10,7 +10,13 @@
         <MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid x:Name="RootGrid" KeyboardAcceleratorPlacementMode="Hidden">
+    <Grid
+        x:Name="RootGrid"
+        AllowDrop="True"
+        DragLeave="OnRootDragLeave"
+        DragOver="OnRootDragOver"
+        Drop="OnRootDrop"
+        KeyboardAcceleratorPlacementMode="Hidden">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -19,6 +25,12 @@
             <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="OnFocusSearch" />
             <KeyboardAccelerator Key="F5" Invoked="OnRescan" />
             <KeyboardAccelerator Key="O" Modifiers="Control" Invoked="OnOpenFolder" />
+            <KeyboardAccelerator Key="Number1" Modifiers="Control" Invoked="OnNavShortcut" />
+            <KeyboardAccelerator Key="Number2" Modifiers="Control" Invoked="OnNavShortcut" />
+            <KeyboardAccelerator Key="Number3" Modifiers="Control" Invoked="OnNavShortcut" />
+            <KeyboardAccelerator Key="Number4" Modifiers="Control" Invoked="OnNavShortcut" />
+            <KeyboardAccelerator Key="Number5" Modifiers="Control" Invoked="OnNavShortcut" />
+            <KeyboardAccelerator Key="F1" Invoked="OnShowShortcuts" />
         </Grid.KeyboardAccelerators>
 
         <TitleBar
@@ -36,10 +48,12 @@
                 MinWidth="320"
                 MaxWidth="560"
                 VerticalAlignment="Center"
+                GotFocus="OnGlobalSearchGotFocus"
                 IsEnabled="{x:Bind Session.HasIndex, Mode=OneWay}"
                 PlaceholderText="Bu taramada ara (Ctrl+F): *.mp4 size:&gt;1gb"
                 QueryIcon="Find"
-                QuerySubmitted="OnGlobalSearchSubmitted" />
+                QuerySubmitted="OnGlobalSearchSubmitted"
+                TextChanged="OnGlobalSearchTextChanged" />
         </TitleBar>
 
         <!-- Compact rail: the data gets the width; the TitleBar's pane button opens the labels -->
@@ -204,5 +218,43 @@
                 </Grid>
             </Grid>
         </NavigationView>
+
+        <!-- Global drag-and-drop overlay shown when dragging folders or .boyut snapshots over any page -->
+        <Border
+            x:Name="DropOverlay"
+            Grid.RowSpan="2"
+            Margin="16"
+            Background="{ThemeResource AcrylicBackgroundFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+            BorderThickness="2"
+            CornerRadius="12"
+            IsHitTestVisible="False"
+            Opacity="0.95"
+            Visibility="Collapsed">
+            <StackPanel
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Spacing="10">
+                <Border
+                    Width="68"
+                    Height="68"
+                    HorizontalAlignment="Center"
+                    CornerRadius="34"
+                    Style="{StaticResource IconBadge}">
+                    <FontIcon
+                        FontSize="30"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                        Glyph="&#xE8B7;" />
+                </Border>
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    Style="{StaticResource SubtitleTextBlockStyle}"
+                    Text="Analiz etmek için bırakın" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    Style="{StaticResource Secondary}"
+                    Text="Klasör, sürücü veya .boyut tarama dosyası" />
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>

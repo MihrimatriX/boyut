@@ -4,6 +4,7 @@ using Boyut.App.Services;
 using Boyut.Core.Analysis;
 using Boyut.Core.Model;
 using Boyut.Core.Persistence;
+using Boyut.Core.Search;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Windows.UI;
@@ -24,6 +25,7 @@ public sealed partial class TreeViewModel : ObservableObject
     private const int MaxInnerTiles = 30;
     private const int MaxContents = 200;
     private const int MaxLargest = 100;
+    private const string DefaultMapHint = "Kutu alan = boyut. Sol tık: klasöre gir, sağ tık: işlemler; büyük klasörler içeriklerini de gösterir.";
     public const int TabMap = 0, TabContents = 1, TabTypes = 2, TabFiles = 3, TabInfo = 4, TabCount = 5;
 
     private FileIndex? index;
@@ -31,6 +33,13 @@ public sealed partial class TreeViewModel : ObservableObject
     private int[] folderCount = [];
     /// <summary>Children per folder in the header's sort order; empty while sorting largest first (the index's own order).</summary>
     private readonly Dictionary<int, int[]> sortedChildren = [];
+    private readonly List<int> navHistory = [];
+    private int navPos = -1;
+    private bool navigatingHistory;
+
+    private TreeFilterResult activeFilter = TreeFilterResult.Empty;
+    private CancellationTokenSource? filterWork;
+
     private int baseFolder = -1;
     private (FileIndex? Index, int Folder) typesFor, largestFor;
     private CancellationTokenSource? detailsWork;
@@ -42,6 +51,7 @@ public sealed partial class TreeViewModel : ObservableObject
         var s = SettingsStore.Current;
         ShowDetails = s.TreeDetailsVisible;
         DetailsTab = Math.Clamp(s.TreeDetailsTab, 0, TabCount - 1);
+        TreemapColorMode = Math.Clamp(s.TreemapColorMode, 0, 2);
         Session.IndexChanged += (_, _) => Load(Session.Index);
         Columns.SortChanged += (_, _) => Load(index); // rebuilds rows, keeps what was open and selected
         Load(Session.Index);
@@ -58,6 +68,8 @@ public sealed partial class TreeViewModel : ObservableObject
         new GridColumn("folders", "Klasör", 72) { AlignRight = true, DescendingFirst = true, Priority = 2 },
         new GridColumn("modified", "Değiştirilme", 96) { DescendingFirst = true, Priority = 4 });
 
+    public IReadOnlyList<string> TreemapColorModes { get; } = ["Renk: Klasör", "Renk: Dosya türü", "Renk: Dosya yaşı"];
+
     public ObservableCollection<TreeRow> Rows { get; } = [];
     public ObservableCollection<Crumb> Crumbs { get; } = [];
 
@@ -71,7 +83,23 @@ public sealed partial class TreeViewModel : ObservableObject
     [ObservableProperty] public partial TreeRow? SelectedRow { get; set; }
     [ObservableProperty] public partial bool ShowDetails { get; set; }
     [ObservableProperty] public partial int DetailsTab { get; set; }
+    [ObservableProperty] public partial int TreemapColorMode { get; set; }
     [ObservableProperty] public partial bool IsDetailsBusy { get; private set; }
+    [ObservableProperty] public partial string HoverCaption { get; set; } = DefaultMapHint;
+
+    // inline quick filter
+    [ObservableProperty] public partial string FilterText { get; set; } = "";
+    [ObservableProperty] public partial bool FoldersOnly { get; set; }
+    [ObservableProperty] public partial bool HideEmpty { get; set; }
+    [ObservableProperty] public partial string FilterStatus { get; private set; } = "";
+
+    // multi-selection summary
+    [ObservableProperty] public partial int SelectedCount { get; private set; }
+    [ObservableProperty] public partial string MultiSelectionText { get; private set; } = "";
+
+    // navigation history
+    [ObservableProperty] public partial bool CanGoBack { get; private set; }
+    [ObservableProperty] public partial bool CanGoForward { get; private set; }
 
     // selection
     [ObservableProperty] public partial int SelectedNode { get; private set; } = -1;
@@ -99,6 +127,9 @@ public sealed partial class TreeViewModel : ObservableObject
     [ObservableProperty] public partial string TypesSummary { get; private set; } = "";
 
     public bool HasIndex => index is not null;
+    public bool HasActiveFilter => !string.IsNullOrWhiteSpace(FilterText) || FoldersOnly || HideEmpty;
+    public bool HasMultiSelection => SelectedCount > 1;
+    public bool IsAgeColorMode => TreemapColorMode == 2;
 
     /// <summary>Raised when the view should scroll a row into view.</summary>
     public event EventHandler<TreeRow>? RowRevealed;
@@ -108,6 +139,8 @@ public sealed partial class TreeViewModel : ObservableObject
         if (value is null || value.IsMore) return;
         Select(value.Node);
     }
+
+    partial void OnSelectedCountChanged(int value) => OnPropertyChanged(nameof(HasMultiSelection));
 
     partial void OnShowDetailsChanged(bool value)
     {
@@ -123,6 +156,33 @@ public sealed partial class TreeViewModel : ObservableObject
         _ = LoadTabAsync();
     }
 
+    partial void OnTreemapColorModeChanged(int value)
+    {
+        SettingsStore.Current.TreemapColorMode = value;
+        SettingsStore.Save();
+        OnPropertyChanged(nameof(IsAgeColorMode));
+        if (index is not null && baseFolder >= 0)
+            Tiles = BuildTiles(baseFolder, MaxTiles, parentColor: null, DateTime.UtcNow);
+    }
+
+    partial void OnFilterTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasActiveFilter));
+        ScheduleFilter(immediate: string.IsNullOrEmpty(value));
+    }
+
+    partial void OnFoldersOnlyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(HasActiveFilter));
+        ScheduleFilter(immediate: true);
+    }
+
+    partial void OnHideEmptyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(HasActiveFilter));
+        ScheduleFilter(immediate: true);
+    }
+
     // ---- loading ----------------------------------------------------------------------------
 
     private void Load(FileIndex? newIndex)
@@ -131,17 +191,35 @@ public sealed partial class TreeViewModel : ObservableObject
         var expanded = index is null ? [] : Rows.Where(r => r.IsExpanded).Select(r => index.GetFullPath(r.Node)).ToList();
         string? selected = index is not null && SelectedNode >= 0 && SelectedNode < index.Count ? index.GetFullPath(SelectedNode) : null;
 
+        bool indexReplaced = !ReferenceEquals(index, newIndex);
         detailsWork?.Cancel();
-        if (!ReferenceEquals(index, newIndex)) folderCount = newIndex is null ? [] : CountFolders(newIndex);
+        filterWork?.Cancel();
+        if (indexReplaced)
+        {
+            folderCount = newIndex is null ? [] : CountFolders(newIndex);
+            navHistory.Clear();
+            navPos = -1;
+            UpdateNavButtons();
+            activeFilter = TreeFilterResult.Empty;
+            FilterStatus = "";
+        }
         index = newIndex;
         sortedChildren.Clear();
         baseFolder = -1;
         typesFor = largestFor = default;
         Rows.Clear();
+        SelectedCount = 0;
+        MultiSelectionText = "";
         OnPropertyChanged(nameof(HasIndex));
         if (index is null)
         {
             ClearDetails();
+            return;
+        }
+
+        if (indexReplaced && HasActiveFilter)
+        {
+            ScheduleFilter(immediate: true);
             return;
         }
 
@@ -152,7 +230,7 @@ public sealed partial class TreeViewModel : ObservableObject
         foreach (string path in expanded.OrderBy(p => p.Length))
         {
             int node = index.FindByPath(path);
-            if (node > 0) Reveal(node, select: false, expand: true);
+            if (node > 0 && activeFilter.IsVisible(node)) Reveal(node, select: false, expand: true);
         }
 
         int target = selected is null ? -1 : index.FindByPath(selected);
@@ -161,7 +239,71 @@ public sealed partial class TreeViewModel : ObservableObject
             target = index.FindByPath(pending);
             Session.PendingReveal = null;
         }
-        Reveal(target >= 0 ? target : FileIndex.RootNode, select: true, expand: target <= 0);
+        Reveal(target >= 0 && activeFilter.IsVisible(target) ? target : FileIndex.RootNode, select: true, expand: target <= 0);
+    }
+
+    private void ScheduleFilter(bool immediate)
+    {
+        filterWork?.Cancel();
+        if (index is null) return;
+        var cts = filterWork = new CancellationTokenSource();
+        _ = ApplyFilterAsync(index, cts.Token, immediate ? 0 : 180);
+    }
+
+    private async Task ApplyFilterAsync(FileIndex current, CancellationToken ct, int delayMs)
+    {
+        try
+        {
+            if (delayMs > 0) await Task.Delay(delayMs, ct);
+            var options = new TreeFilterOptions(FilterText, FoldersOnly, HideEmpty);
+            var result = options.IsActive
+                ? await Task.Run(() => TreeFilter.Apply(current, options, ct), ct)
+                : TreeFilterResult.Empty;
+            if (ct.IsCancellationRequested || !ReferenceEquals(current, index)) return;
+
+            activeFilter = result;
+            FilterStatus = !result.IsActive ? ""
+                : result.MatchCount == 0 ? "Eşleşme yok"
+                : $"{Ui.Count(result.MatchCount)} eşleşme";
+
+            Rows.Clear();
+            var root = CreateRow(FileIndex.RootNode, 0);
+            Rows.Add(root);
+
+            if (result.IsActive && !string.IsNullOrWhiteSpace(FilterText) && result.MatchCount > 0)
+            {
+                // Auto-expand filtered branches so text matches are immediately visible.
+                const int autoBudget = 800;
+                for (int level = 0; level < 6 && Rows.Count < autoBudget; level++)
+                {
+                    var open = Rows.Where(r => r.Depth == level && r.HasChildren && !r.IsMore).ToList();
+                    if (open.Count == 0) break;
+                    foreach (var row in open)
+                    {
+                        if (Rows.Count >= autoBudget) break;
+                        Expand(row, LevelPageSize);
+                    }
+                }
+            }
+            else
+            {
+                Expand(root);
+            }
+
+            int keep = SelectedNode >= 0 && SelectedNode < current.Count && activeFilter.IsVisible(SelectedNode)
+                ? SelectedNode
+                : FileIndex.RootNode;
+            Reveal(keep, select: true);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    [RelayCommand]
+    private void ClearFilter()
+    {
+        FilterText = "";
+        FoldersOnly = false;
+        HideEmpty = false;
     }
 
     /// <summary>Called when the page is shown again (e.g. "İncele" from another page).</summary>
@@ -169,6 +311,7 @@ public sealed partial class TreeViewModel : ObservableObject
     {
         if (index is null || Session.PendingReveal is not { } path) return;
         Session.PendingReveal = null;
+        if (HasActiveFilter) ClearFilter();
         int node = index.FindByPath(path);
         if (node >= 0) Reveal(node, select: true, expand: true);
     }
@@ -191,8 +334,25 @@ public sealed partial class TreeViewModel : ObservableObject
         Largest.Clear();
         Crumbs.Clear();
         BaseCaption = ContentsMore = TypesSummary = "";
+        HoverCaption = DefaultMapHint;
         SelectedNode = -1;
         IsDetailsBusy = false;
+    }
+
+    // ---- multi-selection --------------------------------------------------------------------
+
+    public void UpdateSelection(IReadOnlyList<TreeRow> selected)
+    {
+        var valid = selected.Where(r => !r.IsMore && r.Node > FileIndex.RootNode).ToList();
+        SelectedCount = valid.Count;
+        if (index is null || valid.Count <= 1)
+        {
+            MultiSelectionText = "";
+            return;
+        }
+        var nodes = valid.Select(r => r.Node).ToList();
+        long bytes = SearchEngine.NonOverlappingTotal(index, nodes);
+        MultiSelectionText = $"{Ui.Count(valid.Count)} öğe seçili · {Ui.Size(bytes)}";
     }
 
     // ---- rows -------------------------------------------------------------------------------
@@ -210,6 +370,8 @@ public sealed partial class TreeViewModel : ObservableObject
         if ((flags & NodeFlags.HardLinkSecondary) != 0) name += "  (sabit bağlantı)";
         if ((flags & NodeFlags.AccessDenied) != 0) name += "  (erişim yok)";
 
+        bool hasKids = activeFilter.IsActive ? HasVisibleChild(node) : i.ChildCount(node) > 0;
+
         return new TreeRow(this)
         {
             Node = node,
@@ -222,13 +384,21 @@ public sealed partial class TreeViewModel : ObservableObject
             FilesText = isDir ? Ui.Count(i.FileCount(node)) : "",
             FoldersText = isDir ? Ui.Count(folderCount[node]) : "",
             ModifiedText = Ui.ShortDate(i.ModifiedUtc(node)),
-            HasChildren = i.ChildCount(node) > 0,
+            HasChildren = hasKids,
             Glyph = GlyphOf(node),
             GlyphColor = GlyphColorOf(node),
             BarColor = Ui.LevelColor(depth),
             ShowBar = node != FileIndex.RootNode,
             IsDimmed = (flags & NodeFlags.HardLinkSecondary) != 0,
+            IsDirectMatch = activeFilter.IsDirectMatch(node),
         };
+    }
+
+    private bool HasVisibleChild(int node)
+    {
+        foreach (int c in index!.Children(node))
+            if (activeFilter.IsVisible(c)) return true;
+        return false;
     }
 
     private string GlyphOf(int node)
@@ -249,18 +419,17 @@ public sealed partial class TreeViewModel : ObservableObject
         return (i.Attributes(node) & FileAttributes.System) != 0 ? Ui.Hex("#7F96AA") : Ui.Hex("#E3A82E");
     }
 
-    private TreeRow CreateMoreRow(int parent, int offset, int depth)
+    private TreeRow CreateMoreRow(int parent, int offset, int depth, int[] visibleKids)
     {
-        var kids = Kids(parent);
         long rest = 0;
-        for (int k = offset; k < kids.Length; k++) rest += index!.EffectiveSize(kids[k]);
+        for (int k = offset; k < visibleKids.Length; k++) rest += index!.EffectiveSize(visibleKids[k]);
         return new TreeRow(this)
         {
             Node = parent,
             Depth = depth,
             IsMore = true,
             MoreOffset = offset,
-            Name = $"… {Ui.Count(kids.Length - offset)} öğe daha göster",
+            Name = $"… {Ui.Count(visibleKids.Length - offset)} öğe daha göster",
             SizeText = Ui.Size(rest),
             Glyph = Ui.GlyphMore,
             GlyphColor = Ui.Hex("#8A8A8A"),
@@ -325,12 +494,22 @@ public sealed partial class TreeViewModel : ObservableObject
         return sortedChildren[parent] = kids;
     }
 
+    private int[] VisibleKids(int parent)
+    {
+        var raw = Kids(parent);
+        if (!activeFilter.IsActive) return raw.ToArray();
+        var filtered = new List<int>(raw.Length);
+        foreach (int c in raw)
+            if (activeFilter.IsVisible(c)) filtered.Add(c);
+        return [.. filtered];
+    }
+
     private int InsertChildren(int parent, int offset, int depth, int at, int pageSize)
     {
-        var kids = Kids(parent);
+        var kids = VisibleKids(parent);
         int end = Math.Min(kids.Length, offset + pageSize);
         for (int k = offset; k < end; k++) Rows.Insert(at++, CreateRow(kids[k], depth));
-        if (end < kids.Length) Rows.Insert(at++, CreateMoreRow(parent, end, depth));
+        if (end < kids.Length) Rows.Insert(at++, CreateMoreRow(parent, end, depth, kids));
         return at;
     }
 
@@ -371,6 +550,29 @@ public sealed partial class TreeViewModel : ObservableObject
         }
     }
 
+    /// <summary>Jumps to a typed path inside the current scan, or offers/starts a scan if it exists elsewhere on disk.</summary>
+    public bool JumpToPath(string rawPath)
+    {
+        if (index is null) return false;
+        string path = rawPath.Trim().Trim('"');
+        if (path.Length == 2 && path[1] == ':') path += "\\";
+        int node = index.FindByPath(path);
+        if (node >= 0)
+        {
+            if (HasActiveFilter && !activeFilter.IsVisible(node)) ClearFilter();
+            Reveal(node, select: true, expand: index.IsDirectory(node));
+            return true;
+        }
+        if (Directory.Exists(path))
+        {
+            App.MainWindow?.StartScan(path);
+            return true;
+        }
+        Session.Notice = $"Bu taramada veya diskte bulunamadı: {path}";
+        Session.NoticeIsError = false;
+        return false;
+    }
+
     /// <summary>TreeSize's "expand to level": opens every folder down to <paramref name="levels"/>, largest first, within a row budget.</summary>
     [RelayCommand]
     private void ExpandToLevel(string? levels)
@@ -408,6 +610,47 @@ public sealed partial class TreeViewModel : ObservableObject
         Reveal(FileIndex.RootNode, select: true);
     }
 
+    // ---- navigation history -----------------------------------------------------------------
+
+    private void RecordHistory(int node)
+    {
+        if (navigatingHistory) return;
+        if (navPos >= 0 && navPos < navHistory.Count && navHistory[navPos] == node) return;
+        if (navPos < navHistory.Count - 1) navHistory.RemoveRange(navPos + 1, navHistory.Count - navPos - 1);
+        navHistory.Add(node);
+        if (navHistory.Count > 100) navHistory.RemoveAt(0);
+        navPos = navHistory.Count - 1;
+        UpdateNavButtons();
+    }
+
+    private void UpdateNavButtons()
+    {
+        CanGoBack = navPos > 0;
+        CanGoForward = navPos >= 0 && navPos < navHistory.Count - 1;
+    }
+
+    [RelayCommand]
+    private void GoBack()
+    {
+        if (!CanGoBack || index is null) return;
+        navPos--;
+        UpdateNavButtons();
+        navigatingHistory = true;
+        try { Reveal(navHistory[navPos], select: true); }
+        finally { navigatingHistory = false; }
+    }
+
+    [RelayCommand]
+    private void GoForward()
+    {
+        if (!CanGoForward || index is null) return;
+        navPos++;
+        UpdateNavButtons();
+        navigatingHistory = true;
+        try { Reveal(navHistory[navPos], select: true); }
+        finally { navigatingHistory = false; }
+    }
+
     // ---- selection --------------------------------------------------------------------------
 
     private void Select(int node)
@@ -415,6 +658,7 @@ public sealed partial class TreeViewModel : ObservableObject
         if (index is null || node < 0 || node >= index.Count) return;
         var i = index;
         SelectedNode = node;
+        RecordHistory(node);
         bool isDir = i.IsDirectory(node);
         SelectedIsDirectory = isDir;
         SelectedName = node == FileIndex.RootNode ? i.Metadata.RootPath : i.GetName(node);
@@ -463,8 +707,9 @@ public sealed partial class TreeViewModel : ObservableObject
         var kids = i.Children(folder);
         string name = folder == FileIndex.RootNode ? i.Metadata.RootPath : i.GetName(folder);
         BaseCaption = $"{name} · {Ui.Count(kids.Length)} öğe · {Ui.Size(i.Size(folder))}";
+        HoverCaption = DefaultMapHint;
 
-        Tiles = BuildTiles(folder, MaxTiles, parentColor: null);
+        Tiles = BuildTiles(folder, MaxTiles, parentColor: null, DateTime.UtcNow);
 
         Contents.Clear();
         long total = Math.Max(1, i.Size(folder));
@@ -482,8 +727,15 @@ public sealed partial class TreeViewModel : ObservableObject
         _ = LoadTabAsync();
     }
 
+    public void UpdateHoverTile(TreemapTile? tile)
+    {
+        HoverCaption = tile is null
+            ? DefaultMapHint
+            : tile.Detail.Length > 0 ? $"{tile.Name}  ·  {tile.SizeText}  ·  {tile.Detail}" : $"{tile.Name}  ·  {tile.SizeText}";
+    }
+
     /// <param name="parentColor">Set for the second level: folders get a tint of their parent's colour.</param>
-    private List<TreemapTile> BuildTiles(int folder, int max, Color? parentColor)
+    private List<TreemapTile> BuildTiles(int folder, int max, Color? parentColor, DateTime nowUtc)
     {
         var i = index!;
         var kids = i.Children(folder); // largest first
@@ -491,6 +743,8 @@ public sealed partial class TreeViewModel : ObservableObject
         var tiles = new List<TreemapTile>(Math.Min(kids.Length, max) + 1);
         long rest = 0;
         int restCount = 0;
+        int mode = TreemapColorMode;
+
         foreach (int c in kids)
         {
             long s = i.EffectiveSize(c);
@@ -498,14 +752,23 @@ public sealed partial class TreeViewModel : ObservableObject
             if (tiles.Count >= max) { rest += s; restCount++; continue; }
             bool dir = i.IsDirectory(c);
             var category = dir ? FileCategory.Folder : FileCategories.Classify(i, c);
-            Color color = !dir ? Ui.CategoryColor(category)
-                : parentColor is { } p ? Ui.Tint(p, 0.35)
-                : Ui.TilePalette[tiles.Count % Ui.TilePalette.Length];
-            string detail = $"{Ui.Percent(s / folderSize)} · " + (dir ? $"{Ui.Count(i.FileCount(c))} dosya" : FileCategories.DisplayName(category));
+
+            Color color = mode switch
+            {
+                1 => dir ? DominantCategoryColor(i, c) : Ui.CategoryColor(category),
+                2 => Ui.AgeColor(i.ModifiedUtc(c), nowUtc),
+                _ => !dir ? Ui.CategoryColor(category)
+                    : parentColor is { } p ? Ui.Tint(p, 0.35)
+                    : Ui.TilePalette[tiles.Count % Ui.TilePalette.Length],
+            };
+
+            string ageHint = mode == 2 && i.ModifiedUtc(c) is { } m ? " · " + Ui.Relative(m) : "";
+            string detail = $"{Ui.Percent(s / folderSize)} · " +
+                            (dir ? $"{Ui.Count(i.FileCount(c))} dosya" : FileCategories.DisplayName(category)) + ageHint;
             tiles.Add(new TreemapTile(c, i.GetName(c), Ui.Size(s), s, color, dir)
             {
                 Detail = detail,
-                Children = parentColor is null && dir && i.ChildCount(c) > 0 ? BuildTiles(c, MaxInnerTiles, color) : null,
+                Children = parentColor is null && dir && i.ChildCount(c) > 0 ? BuildTiles(c, MaxInnerTiles, color, nowUtc) : null,
             });
         }
         if (rest > 0)
@@ -514,6 +777,22 @@ public sealed partial class TreeViewModel : ObservableObject
                 Detail = Ui.Percent(rest / folderSize),
             });
         return tiles;
+    }
+
+    /// <summary>Fast approximation of a folder's dominant file category by inspecting its largest immediate children.</summary>
+    private static Color DominantCategoryColor(FileIndex i, int folder)
+    {
+        var kids = i.Children(folder);
+        int limit = Math.Min(kids.Length, 12);
+        for (int k = 0; k < limit; k++)
+        {
+            int c = kids[k];
+            if (!i.IsDirectory(c)) return Ui.Tint(Ui.CategoryColor(FileCategories.Classify(i, c)), 0.18);
+            var grand = i.Children(c);
+            if (grand.Length > 0 && !i.IsDirectory(grand[0]))
+                return Ui.Tint(Ui.CategoryColor(FileCategories.Classify(i, grand[0])), 0.25);
+        }
+        return Ui.Hex("#B8C5D2");
     }
 
     private async Task LoadTabAsync()
@@ -538,11 +817,15 @@ public sealed partial class TreeViewModel : ObservableObject
                 Categories.Clear();
                 foreach (var c in types.Categories)
                     Categories.Add(new CategoryRow(c.Name, Ui.Size(c.Bytes), c.Bytes * 100.0 / total, Ui.Percent((double)c.Bytes / total),
-                        Ui.Count(c.Files) + " dosya", Ui.CategoryColor(c.Category)));
+                        Ui.Count(c.Files) + " dosya", Ui.CategoryColor(c.Category), "type:" + Ui.CategoryQueryKey(c.Category)));
                 Extensions.Clear();
                 foreach (var e in types.Extensions)
-                    Extensions.Add(new CategoryRow(e.Extension.StartsWith('(') ? e.Extension : "." + e.Extension, Ui.Size(e.Bytes),
-                        e.Bytes * 100.0 / total, Ui.Percent((double)e.Bytes / total), Ui.Count(e.Files) + " dosya", Ui.CategoryColor(e.Category)));
+                {
+                    bool noExt = e.Extension.StartsWith('(');
+                    Extensions.Add(new CategoryRow(noExt ? e.Extension : "." + e.Extension, Ui.Size(e.Bytes),
+                        e.Bytes * 100.0 / total, Ui.Percent((double)e.Bytes / total), Ui.Count(e.Files) + " dosya",
+                        Ui.CategoryColor(e.Category), noExt ? "" : "ext:" + e.Extension));
+                }
                 TypesSummary = $"{Ui.Count(types.TotalFiles)} dosya · {Ui.Size(types.TotalBytes)}";
                 typesFor = (i, folder);
             }
@@ -570,7 +853,31 @@ public sealed partial class TreeViewModel : ObservableObject
         Reveal(node, select: true, expand: index.IsDirectory(node));
     }
 
+    public string? PathOf(int node) => index is not null && node >= 0 && node < index.Count ? index.GetFullPath(node) : null;
+
+    public string? FolderPathOf(int node)
+    {
+        if (index is null || node < 0 || node >= index.Count) return null;
+        int folder = index.IsDirectory(node) ? node : Math.Max(FileIndex.RootNode, index.Parent(node));
+        return index.GetFullPath(folder);
+    }
+
     public void OpenCrumb(Crumb crumb) => Reveal(crumb.Node, select: true, expand: true);
+
+    public void SearchByFilter(string queryToken)
+    {
+        if (index is null || baseFolder < 0 || string.IsNullOrWhiteSpace(queryToken)) return;
+        string? scope = baseFolder == FileIndex.RootNode ? null : index.GetFullPath(baseFolder);
+        Session.PendingSearch = (scope, queryToken);
+        App.MainWindow?.Navigate("search");
+    }
+
+    public void SearchInNode(int node)
+    {
+        if (FolderPathOf(node) is not { } path) return;
+        Session.PendingSearch = (path, null);
+        App.MainWindow?.Navigate("search");
+    }
 
     [RelayCommand]
     private void GoUp()
@@ -661,6 +968,7 @@ public sealed partial class TreeRow(TreeViewModel owner) : ObservableObject
     public bool IsMore { get; init; }
     public int MoreOffset { get; init; }
     public bool IsDimmed { get; init; }
+    public bool IsDirectMatch { get; init; }
     public string Glyph { get; init; } = Ui.GlyphFile;
     public Color GlyphColor { get; init; }
     public Color BarColor { get; init; }
@@ -668,7 +976,7 @@ public sealed partial class TreeRow(TreeViewModel owner) : ObservableObject
 
     [ObservableProperty] public partial bool IsExpanded { get; set; }
 
-    public string Chevron => !HasChildren || IsMore ? "" : IsExpanded ? "" : "";
+    public string Chevron => !HasChildren || IsMore ? "" : IsExpanded ? Ui.GlyphChevronDown : Ui.GlyphChevronRight;
     public double Opacity => IsDimmed ? 0.6 : 1;
 
     partial void OnIsExpandedChanged(bool value) => OnPropertyChanged(nameof(Chevron));
