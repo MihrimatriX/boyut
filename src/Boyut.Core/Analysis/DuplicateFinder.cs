@@ -13,6 +13,18 @@ public sealed record DuplicateGroup(long Size, int[] Nodes, UInt128 Hash)
 
 public readonly record struct DuplicateProgress(string Phase, long Done, long Total);
 
+public enum DuplicateKeepStrategy : byte
+{
+    /// <summary>Keep the oldest modified copy (most likely the original).</summary>
+    Oldest,
+    /// <summary>Keep the most recently modified copy.</summary>
+    Newest,
+    /// <summary>Keep the copy with the shortest path (closest to root).</summary>
+    ShortestPath,
+    /// <summary>Keep the copy with the longest path.</summary>
+    LongestPath,
+}
+
 public sealed record DuplicateOptions
 {
     public long MinimumSize { get; init; } = 1 << 20;
@@ -35,6 +47,18 @@ public sealed record DuplicateOptions
 public static class DuplicateFinder
 {
     private const int EdgeBytes = 64 * 1024;
+
+    /// <summary>Orders a duplicate group so index 0 is the copy to keep according to <paramref name="strategy"/>.</summary>
+    public static int[] OrderForKeep(FileIndex index, IReadOnlyList<int> nodes, DuplicateKeepStrategy strategy = DuplicateKeepStrategy.Oldest)
+    {
+        return strategy switch
+        {
+            DuplicateKeepStrategy.Newest => nodes.OrderByDescending(index.ModifiedTicks).ThenBy(n => index.GetFullPath(n).Length).ToArray(),
+            DuplicateKeepStrategy.ShortestPath => nodes.OrderBy(n => index.GetFullPath(n).Length).ThenBy(index.ModifiedTicks).ToArray(),
+            DuplicateKeepStrategy.LongestPath => nodes.OrderByDescending(n => index.GetFullPath(n).Length).ThenBy(index.ModifiedTicks).ToArray(),
+            _ => nodes.OrderBy(index.ModifiedTicks).ThenBy(n => index.GetFullPath(n).Length).ToArray(),
+        };
+    }
 
     public static async Task<IReadOnlyList<DuplicateGroup>> FindAsync(FileIndex index, int scope = FileIndex.RootNode,
         DuplicateOptions? options = null, IProgress<DuplicateProgress>? progress = null, CancellationToken cancellationToken = default)

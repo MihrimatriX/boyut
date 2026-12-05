@@ -93,21 +93,33 @@
             </Border>
 
             <Border Style="{StaticResource Card}">
-                <StackPanel Spacing="8">
-                    <TextBlock Style="{StaticResource SectionHeader}" Text="Veriler" />
+                <StackPanel Spacing="10">
+                    <TextBlock Style="{StaticResource SectionHeader}" Text="Veriler ve geçmiş" />
                     <TextBlock x:Name="DataFolder" Style="{StaticResource Secondary}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="HistoryUsageText" Style="{StaticResource CardLabel}" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Click="OnOpenDataFolder" Content="Klasörü aç" />
+                        <Button Click="OnPruneHistory" Content="Eski taramaları buda" ToolTipService.ToolTip="Akıllı saklama politikasıyla (günlük / haftalık / aylık) fazlalıkları temizle" />
                         <Button Click="OnClearRecent" Content="Tarama geçmişini sil" />
+                    </StackPanel>
+                    <StackPanel
+                        x:Name="ExclusionsPanel"
+                        Margin="0,4,0,0"
+                        Orientation="Horizontal"
+                        Spacing="12"
+                        Visibility="Collapsed">
+                        <TextBlock x:Name="ExclusionsText" VerticalAlignment="Center" Style="{StaticResource CardLabel}" />
+                        <Button Click="OnClearExclusions" Content="Yoksayılanları sıfırla" />
                     </StackPanel>
                 </StackPanel>
             </Border>
 
             <Border Style="{StaticResource Card}">
-                <StackPanel Spacing="4">
+                <StackPanel Spacing="8">
                     <TextBlock Style="{StaticResource SectionHeader}" Text="Hakkında" />
                     <TextBlock x:Name="VersionText" />
-                    <TextBlock Style="{StaticResource Secondary}" Text="Komut satırı sürümü: boyut scan | search | types | cleanup | dupes" />
+                    <TextBlock Style="{StaticResource Secondary}" Text="Komut satırı sürümü: boyut scan | search | types | cleanup | dupes | diff | history | refresh" TextWrapping="Wrap" />
+                    <Button Click="OnShowShortcuts" Content="Klavye kısayolları (F1)" />
                 </StackPanel>
             </Border>
         </StackPanel>

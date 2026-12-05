@@ -31,6 +31,8 @@ public sealed class CleanupRule
     public required string Description { get; init; }
     /// <summary>What happens after removal, or the right tool to use instead.</summary>
     public string? Advice { get; init; }
+    /// <summary>Optional shell command the user can copy/run instead of deleting manually (e.g. DISM, docker system prune).</summary>
+    public string? Command { get; init; }
     public CleanupSafety Safety { get; init; } = CleanupSafety.Safe;
     public bool RequiresAdmin { get; init; }
     public string Group { get; init; } = "Genel";
@@ -79,7 +81,8 @@ public static class CleanupAnalyzer
 
     /// <summary>Walks the tree once and applies every rule. A folder claimed by a rule is not descended into.</summary>
     public static IReadOnlyList<CleanupFinding> Analyze(FileIndex index, IReadOnlyList<CleanupRule>? rules = null,
-        DateTime? nowUtc = null, int scope = FileIndex.RootNode, CancellationToken cancellationToken = default)
+        DateTime? nowUtc = null, int scope = FileIndex.RootNode, CancellationToken cancellationToken = default,
+        IReadOnlyCollection<string>? excludedPaths = null)
     {
         rules ??= CleanupRules.Default;
         var now = nowUtc ?? DateTime.UtcNow;
@@ -89,6 +92,18 @@ public static class CleanupAnalyzer
         var path = new PathBuffer();
         bool rootIsVolume = IsVolumeRoot(index.Metadata.RootPath);
 
+        // Pre-resolve excluded paths to node numbers for O(1) subtree skipping.
+        HashSet<int>? excludedNodes = null;
+        if (excludedPaths is { Count: > 0 })
+        {
+            foreach (string raw in excludedPaths)
+            {
+                if (string.IsNullOrWhiteSpace(raw)) continue;
+                int n = index.FindByPath(raw.Trim());
+                if (n > FileIndex.RootNode) (excludedNodes ??= []).Add(n);
+            }
+        }
+
         var stack = new Stack<(int Node, CleanupZone Zone)>();
         foreach (int child in index.Children(scope)) stack.Push((child, ZoneFor(index, scope, CleanupZone.None, rootIsVolume)));
 
@@ -97,6 +112,7 @@ public static class CleanupAnalyzer
         {
             if ((++visited & 0xFFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
             var (node, zone) = stack.Pop();
+            if (excludedNodes is not null && excludedNodes.Contains(node)) continue;
 
             if (index.IsDirectory(node))
             {
@@ -239,7 +255,8 @@ public static class CleanupRules
             Id = "winsxs", Group = "Windows", Safety = CleanupSafety.Keep,
             Title = "Windows bileşen deposu (WinSxS)",
             Description = "Windows güncellemelerinin ve özelliklerinin dosyaları. Çoğu sabit bağlantı olduğu için Gezgin'de olduğundan büyük görünür.",
-            Advice = "Elle silmeyin. Yönetici terminalinde: DISM /Online /Cleanup-Image /StartComponentCleanup",
+            Advice = "Elle silmeyin. Yönetici terminalinde DISM bileşen temizliği çalıştırın.",
+            Command = "DISM /Online /Cleanup-Image /StartComponentCleanup",
             FolderPaths = [@"?:\Windows\WinSxS"],
         },
         new()
@@ -256,6 +273,7 @@ public static class CleanupRules
             Title = "Hazırda bekletme dosyası",
             Description = "hiberfil.sys, hazırda bekletme ve hızlı başlatma için RAM içeriğini tutar.",
             Advice = "Gerekmiyorsa yönetici terminalinde 'powercfg /h off' ile kaldırılır (hızlı başlatma da kapanır).",
+            Command = "powercfg /h off",
             FilePaths = [@"?:\hiberfil.sys"],
         },
         new()
@@ -264,6 +282,7 @@ public static class CleanupRules
             Title = "Sistem Geri Yükleme noktaları",
             Description = "System Volume Information klasörü geri yükleme noktalarını ve gölge kopyaları içerir.",
             Advice = "Sistem Koruması ayarlarından (SystemPropertiesProtection) kullanım sınırını düşürün.",
+            Command = "SystemPropertiesProtection",
             FolderPaths = [@"?:\System Volume Information"],
         },
         new()
@@ -272,6 +291,7 @@ public static class CleanupRules
             Title = "WSL / Docker sanal diskleri",
             Description = "WSL dağıtımlarının ve Docker Desktop'ın .vhdx diskleri; içindeki veriler silinse de dosya kendiliğinden küçülmez.",
             Advice = "Silmeyin. 'wsl --manage <dağıtım> --set-sparse true' ya da Hyper-V'de Optimize-VHD ile küçültün; Docker için 'docker system prune'.",
+            Command = "docker system prune",
             FileExtensions = ["vhdx"],
             FilePaths = [@"**\Docker\wsl\**", @"**\Packages\*\LocalState\*.vhdx", @"**\wsl\*.vhdx"],
         },
@@ -335,6 +355,7 @@ public static class CleanupRules
             Title = "Önceki Windows kurulumu (Windows.old)",
             Description = "Yükseltmeden kalan eski sistem; geri dönmeye yarar.",
             Advice = "Disk Temizleme › 'Önceki Windows yüklemeleri' ile kaldırın; sonra geri dönüş mümkün olmaz.",
+            Command = "cleanmgr",
             FolderPaths = [@"?:\Windows.old"],
         },
 
@@ -358,6 +379,19 @@ public static class CleanupRules
             Title = "Uygulama önbellekleri (Electron)",
             Description = "Discord, Slack, Teams, VS Code gibi uygulamaların Cache / GPUCache klasörleri.",
             FolderPaths = [@"**\AppData\Roaming\*\Cache", @"**\AppData\Roaming\*\Code Cache", @"**\AppData\Roaming\*\GPUCache", @"**\AppData\Roaming\*\CachedData"],
+        },
+        new()
+        {
+            Id = "media-caches", Group = "Önbellek", Safety = CleanupSafety.Safe,
+            Title = "Video ve medya önbellekleri (Adobe, DaVinci)",
+            Description = "Premiere Pro, After Effects ve DaVinci Resolve'un önbellek ve önizleme dosyaları.",
+            Advice = "Editör kapalıyken temizleyin; proje açıldığında gerekenler yeniden oluşturulur.",
+            FolderPaths =
+            [
+                @"**\AppData\Roaming\Adobe\Common\Media Cache Files",
+                @"**\AppData\Roaming\Adobe\Common\Media Cache",
+                @"**\CacheClip",
+            ],
         },
         new()
         {
@@ -430,6 +464,7 @@ public static class CleanupRules
             Title = "Rust derleme çıktıları (target)",
             Description = "Cargo.toml yanındaki target klasörü.",
             Advice = "'cargo build' ile yeniden oluşur.",
+            Command = "cargo clean",
             FolderNames = ["target"], SiblingAny = ["Cargo.toml"],
         },
         new()
@@ -448,6 +483,27 @@ public static class CleanupRules
         },
         new()
         {
+            Id = "vs-folder", Group = "Geliştirme", Safety = CleanupSafety.Safe,
+            Title = "Visual Studio çözüm önbelleği (.vs)",
+            Description = "Çözüm dosyası (.sln / .slnx) yanındaki .vs önbellek ve indeks klasörü.",
+            Advice = "Visual Studio kapalıyken temizleyin; açılışta yeniden oluşur.",
+            FolderNames = [".vs"], SiblingAny = ["*.sln", "*.slnx"],
+        },
+        new()
+        {
+            Id = "ide-caches", Group = "Geliştirme", Safety = CleanupSafety.Safe,
+            Title = "IDE önbellekleri (JetBrains, Android Studio, Visual Studio)",
+            Description = "IDE'lerin indeks ve bileşen önbellek klasörleri.",
+            Advice = "IDE kapalıyken temizleyin; sonraki açılışta indeksler yeniden kurulur.",
+            FolderPaths =
+            [
+                @"**\AppData\Local\JetBrains\*\caches",
+                @"**\AppData\Local\Google\AndroidStudio*\caches",
+                @"**\AppData\Local\Microsoft\VisualStudio\*\ComponentModelCache",
+            ],
+        },
+        new()
+        {
             Id = "python-cache", Group = "Geliştirme", Safety = CleanupSafety.Safe,
             Title = "Python önbellekleri (__pycache__)",
             Description = "Derlenmiş .pyc dosyaları.",
@@ -462,6 +518,24 @@ public static class CleanupRules
             FolderNames = [".venv", "venv", "env"], ChildAny = ["pyvenv.cfg"],
         },
 
+        // ---- AI / ML caches --------------------------------------------------------------------
+        new()
+        {
+            Id = "ai-models", Group = "Yapay zeka", Safety = CleanupSafety.Caution,
+            Title = "Yapay zeka ve LLM model önbellekleri",
+            Description = "Hugging Face, Ollama, LM Studio, PyTorch ve Whisper tarafından indirilen büyük model dosyaları.",
+            Advice = "Artık kullanmadığınız modelleri seçip kaldırabilirsiniz; gerektiğinde yeniden indirilebilir.",
+            FolderPaths =
+            [
+                @"**\.cache\huggingface",
+                @"**\.ollama\models",
+                @"**\.lmstudio\models",
+                @"**\.cache\lm-studio\models",
+                @"**\.cache\torch",
+                @"**\.cache\whisper",
+            ],
+        },
+
         // ---- Package manager caches ------------------------------------------------------------
         new()
         {
@@ -469,7 +543,24 @@ public static class CleanupRules
             Title = "npm / Yarn / pip önbellekleri",
             Description = "İndirilmiş paketlerin genel önbelleği.",
             Advice = "Paketler gerektiğinde yeniden indirilir. 'npm cache clean --force' da kullanılabilir.",
+            Command = "npm cache clean --force",
             FolderPaths = [@"**\AppData\Local\npm-cache", @"**\AppData\Local\Yarn\Cache", @"**\AppData\Local\pip\cache", @"**\AppData\Local\uv\cache"],
+        },
+        new()
+        {
+            Id = "dev-pkg-caches", Group = "Paket önbelleği", Safety = CleanupSafety.Safe,
+            Title = "Cargo / Go / Flutter paket önbellekleri",
+            Description = "Rust (~/.cargo/registry), Go (go-build) ve Dart/Flutter (Pub/Cache) önbellekleri.",
+            Advice = "Sonraki derlemede gereken paketler yeniden indirilir.",
+            Command = "go clean -cache",
+            FolderPaths =
+            [
+                @"**\.cargo\registry\cache",
+                @"**\.cargo\registry\src",
+                @"**\AppData\Local\go-build",
+                @"**\AppData\Local\Pub\Cache",
+                @"**\.pub-cache",
+            ],
         },
         new()
         {
@@ -477,6 +568,7 @@ public static class CleanupRules
             Title = "pnpm deposu",
             Description = "pnpm'in projeler arasında paylaştığı paket deposu.",
             Advice = "'pnpm store prune' kullanılmayan paketleri güvenle temizler.",
+            Command = "pnpm store prune",
             FolderPaths = [@"**\AppData\Local\pnpm\store", @"**\.pnpm-store"],
         },
         new()
@@ -485,6 +577,7 @@ public static class CleanupRules
             Title = "NuGet paket önbelleği",
             Description = "%USERPROFILE%\\.nuget\\packages.",
             Advice = "'dotnet nuget locals all --clear' ile temizleyin; sonraki derleme paketleri yeniden indirir.",
+            Command = "dotnet nuget locals all --clear",
             FolderPaths = [@"**\.nuget\packages", @"**\AppData\Local\NuGet\v3-cache"],
         },
         new()

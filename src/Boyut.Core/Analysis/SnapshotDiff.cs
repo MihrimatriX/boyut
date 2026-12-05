@@ -4,6 +4,8 @@ namespace Boyut.Core.Analysis;
 
 public enum ChangeKind : byte { Changed, Added, Removed }
 
+public enum DiffFilter : byte { All, Grown, Added, ShrunkOrRemoved }
+
 /// <summary>One path seen in either scan. A side is -1 when the path does not exist in that scan.</summary>
 public readonly record struct DiffEntry(int OldNode, int NewNode);
 
@@ -43,8 +45,19 @@ public sealed class SnapshotDiff
 
     public string FullPath(DiffEntry e) => e.NewNode >= 0 ? New.GetFullPath(e.NewNode) : Old.GetFullPath(e.OldNode);
 
+    public bool Matches(DiffEntry e, DiffFilter filter) => filter switch
+    {
+        DiffFilter.Grown => Delta(e) > 0,
+        DiffFilter.Added => Kind(e) == ChangeKind.Added || (IsDirectory(e) && Delta(e) > 0),
+        DiffFilter.ShrunkOrRemoved => Delta(e) < 0 || Kind(e) == ChangeKind.Removed,
+        _ => true,
+    };
+
     /// <summary>Children whose size changed, largest change (either direction) first.</summary>
-    public List<DiffEntry> Children(DiffEntry e)
+    public List<DiffEntry> Children(DiffEntry e) => Children(e, DiffFilter.All);
+
+    /// <summary>Changed children filtered by direction/kind, largest change (either direction) first.</summary>
+    public List<DiffEntry> Children(DiffEntry e, DiffFilter filter)
     {
         var result = new List<DiffEntry>();
         bool oldDir = e.OldNode >= 0 && Old.IsDirectory(e.OldNode);
@@ -75,13 +88,50 @@ public sealed class SnapshotDiff
         if (oldByName is not null)
             foreach (int o in oldByName.Values) result.Add(new DiffEntry(o, -1));
 
-        result.RemoveAll(c => Delta(c) == 0);
+        result.RemoveAll(c => Delta(c) == 0 || (filter != DiffFilter.All && !Matches(c, filter)));
         result.Sort((a, b) =>
         {
             int c = Math.Abs(Delta(b)).CompareTo(Math.Abs(Delta(a)));
             return c != 0 ? c : string.Compare(Name(a), Name(b), StringComparison.OrdinalIgnoreCase);
         });
         return result;
+    }
+
+    /// <summary>Searches changed items across the diff tree by name/path substring, ranked by |delta|.</summary>
+    public List<DiffEntry> FindEntries(string text, DiffFilter filter = DiffFilter.All, int maxResults = 300, int maxVisited = 20_000)
+    {
+        var matches = new List<DiffEntry>();
+        if (string.IsNullOrWhiteSpace(text)) return matches;
+        text = text.Trim();
+
+        var stack = new Stack<DiffEntry>();
+        stack.Push(Root);
+        int visited = 0;
+        while (stack.Count > 0 && visited < maxVisited)
+        {
+            var current = stack.Pop();
+            foreach (var child in Children(current))
+            {
+                if (++visited >= maxVisited) break;
+                bool filterOk = filter switch
+                {
+                    DiffFilter.Grown => Delta(child) > 0,
+                    DiffFilter.Added => Kind(child) == ChangeKind.Added,
+                    DiffFilter.ShrunkOrRemoved => Delta(child) < 0 || Kind(child) == ChangeKind.Removed,
+                    _ => true,
+                };
+                if (filterOk && (Name(child).Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                                 FullPath(child).Contains(text, StringComparison.OrdinalIgnoreCase)))
+                {
+                    matches.Add(child);
+                }
+                if (IsDirectory(child)) stack.Push(child);
+            }
+        }
+
+        matches.Sort((a, b) => Math.Abs(Delta(b)).CompareTo(Math.Abs(Delta(a))));
+        if (matches.Count > maxResults) matches.RemoveRange(maxResults, matches.Count - maxResults);
+        return matches;
     }
 
     /// <summary>

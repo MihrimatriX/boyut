@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Boyut.Core.Analysis;
@@ -46,6 +46,7 @@ internal static class Program
                 "dupes" or "kopyalar" => await Dupes(a, cts.Token),
                 "diff" or "fark" => Diff(a),
                 "refresh" or "guncelle" => Refresh(a, cts.Token),
+                "history" or "gecmis" => History(a),
                 _ => Usage($"Bilinmeyen komut: {args[0]}"),
             };
         }
@@ -164,9 +165,10 @@ internal static class Program
 
     private static async Task<int> Cleanup(Args a, CancellationToken ct)
     {
-        if (a.Positional.Count < 1) return Usage("Kullanım: boyut cleanup <klasör|tarama.boyut>");
+        if (a.Positional.Count < 1) return Usage("Kullanım: boyut cleanup <klasör|tarama.boyut> [--exclude yol;yol2]");
         var index = await LoadOrScan(a.Positional[0], a, ct);
-        var findings = CleanupAnalyzer.Analyze(index, cancellationToken: ct);
+        string[]? excludes = a.Value("--exclude")?.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var findings = CleanupAnalyzer.Analyze(index, cancellationToken: ct, excludedPaths: excludes);
 
         long safe = findings.Where(f => f.Rule.Safety == CleanupSafety.Safe).Sum(f => f.Bytes);
         long caution = findings.Where(f => f.Rule.Safety == CleanupSafety.Caution).Sum(f => f.Bytes);
@@ -185,6 +187,7 @@ internal static class Program
             Console.WriteLine($"{Paint(badge, code)}  {SizeFormatter.Format(f.Bytes),10}  {Paint(f.Rule.Title, "1")}{(f.Rule.RequiresAdmin ? Paint("  (yönetici)", "2") : "")}");
             Console.WriteLine(Paint($"           {f.Rule.Description}", "2"));
             if (f.Rule.Advice is { } advice) Console.WriteLine($"           → {advice}");
+            if (f.Rule.Command is { } cmd) Console.WriteLine(Paint($"           $ {cmd}", "36"));
             foreach (int node in f.Nodes.Take(a.Int("--show", 3)))
                 Console.WriteLine(Paint($"             {SizeFormatter.Format(index.Size(node)),10}  {index.GetFullPath(node)}", "2"));
             if (f.Nodes.Length > a.Int("--show", 3))
@@ -196,10 +199,18 @@ internal static class Program
 
     private static async Task<int> Dupes(Args a, CancellationToken ct)
     {
-        if (a.Positional.Count < 1) return Usage("Kullanım: boyut dupes <klasör|tarama.boyut> [--min-size 1mb]");
+        if (a.Positional.Count < 1) return Usage("Kullanım: boyut dupes <klasör|tarama.boyut> [--min-size 1mb] [--keep oldest|newest|shortest|longest]");
         var index = await LoadOrScan(a.Positional[0], a, ct);
         long min = 1 << 20;
         if (a.Value("--min-size") is { } m && !SizeFormatter.TryParse(m, out min)) return Usage("--min-size anlaşılamadı");
+
+        var strategy = a.Value("--keep")?.ToLowerInvariant() switch
+        {
+            "newest" or "yeni" => DuplicateKeepStrategy.Newest,
+            "shortest" or "kisa" => DuplicateKeepStrategy.ShortestPath,
+            "longest" or "uzun" => DuplicateKeepStrategy.LongestPath,
+            _ => DuplicateKeepStrategy.Oldest,
+        };
 
         var options = new DuplicateOptions
         {
@@ -218,7 +229,12 @@ internal static class Program
         {
             Console.WriteLine();
             Console.WriteLine($"{SizeFormatter.Format(g.Size)} × {g.Nodes.Length}  →  {Paint(SizeFormatter.Format(g.Wasted) + " boşa", "33")}");
-            foreach (int n in g.Nodes) Console.WriteLine("   " + index.GetFullPath(n));
+            var ordered = DuplicateFinder.OrderForKeep(index, g.Nodes, strategy);
+            for (int i = 0; i < ordered.Length; i++)
+            {
+                string tag = i == 0 ? Paint("[koru] ", "32") : Paint("[kopya]", "2") + " ";
+                Console.WriteLine($"   {tag}{index.GetFullPath(ordered[i])}");
+            }
         }
         return 0;
     }
@@ -242,6 +258,14 @@ internal static class Program
         else return Usage("Kullanım: boyut diff eski.boyut yeni.boyut  |  boyut diff <kök>");
         if (older.Metadata.ScannedAtUtc > newer.Metadata.ScannedAtUtc) (older, newer) = (newer, older);
 
+        var filter = a.Value("--filter")?.ToLowerInvariant() switch
+        {
+            "grown" or "buyuyen" => DiffFilter.Grown,
+            "added" or "yeni" => DiffFilter.Added,
+            "shrunk" or "removed" or "kuculen" or "silinen" => DiffFilter.ShrunkOrRemoved,
+            _ => DiffFilter.All,
+        };
+
         var diff = new SnapshotDiff(older, newer);
         string Signed(long v) => v > 0 ? Paint("+" + SizeFormatter.Format(v), "33") : Paint(SizeFormatter.Format(v), "32");
         Console.WriteLine(Paint(newer.Metadata.RootPath, "1") + Paint(
@@ -256,7 +280,7 @@ internal static class Program
         void Print(DiffEntry e, int level)
         {
             if (level >= depth) return;
-            foreach (var c in diff.Children(e).Take(top))
+            foreach (var c in diff.Children(e, filter).Take(top))
             {
                 string tag = diff.Kind(c) switch { ChangeKind.Added => " (yeni)", ChangeKind.Removed => " (silindi)", _ => "" };
                 Console.WriteLine($"{Signed(diff.Delta(c)),20}  {new string(' ', level * 2)}{diff.Name(c)}{(diff.IsDirectory(c) ? "\\" : "")}{Paint(tag, "2")}");
@@ -264,6 +288,45 @@ internal static class Program
             }
         }
         Print(SnapshotDiff.Root, 0);
+
+        if (a.Value("--csv") is { } csv)
+        {
+            CsvExporter.ExportToFile(csv, w => CsvExporter.ExportDiff(diff, w, maxDepth: a.Int("--csv-depth", 6), filter: filter, culture: Tr));
+            Console.WriteLine($"CSV yazıldı: {csv}");
+        }
+        return 0;
+    }
+
+    private static int History(Args a)
+    {
+        var history = new SnapshotHistory(SnapshotHistory.DefaultFolder);
+        if (a.Flag("--prune"))
+        {
+            int removed = a.Positional.Count > 0
+                ? history.Prune(a.Positional[0], DateTime.UtcNow)
+                : history.PruneAll(DateTime.UtcNow);
+            Console.WriteLine($"Geçmiş budandı: {removed} eski tarama silindi.");
+        }
+
+        if (a.Positional.Count > 0)
+        {
+            string root = a.Positional[0];
+            var scans = history.List(root);
+            var (bytes, count) = history.DiskUsage(root);
+            Console.WriteLine(Paint(root, "1") + $" · {count} tarama · {SizeFormatter.Format(bytes)}");
+            foreach (var s in scans)
+                Console.WriteLine($"  {s.ScannedAtUtc.ToLocalTime():dd.MM.yyyy HH:mm}  {SizeFormatter.Format(s.Header.TotalSize),10}  {SizeFormatter.FormatCount(s.Header.TotalFiles),10} dosya  {(s.Header.Metadata.Engine == "mft" ? "MFT" : "Klasör")}");
+            return 0;
+        }
+
+        var roots = history.ListRoots();
+        var total = history.DiskUsage();
+        Console.WriteLine(Paint($"Tarama geçmişi", "1") + $" · {roots.Count} kök · {total.Count} tarama · {SizeFormatter.Format(total.Bytes)}");
+        foreach (var (latest, count) in roots)
+        {
+            var (bytes, _) = history.DiskUsage(latest.RootPath);
+            Console.WriteLine($"  {latest.RootPath,-28} {count,3} tarama  {SizeFormatter.Format(bytes),10}  son: {latest.ScannedAtUtc.ToLocalTime():dd.MM.yyyy HH:mm} ({SizeFormatter.Format(latest.Header.TotalSize)})");
+        }
         return 0;
     }
 
@@ -427,11 +490,13 @@ internal static class Program
               boyut search <kaynak> <sorgu>      Desenle ara
                   --mode glob|regex|text  --case  --full-path  --limit 50  --csv sonuc.csv
               boyut types <kaynak>               Dosya türleri ve en büyük dosyalar
-              boyut cleanup <kaynak>             Temizlik önerileri
-              boyut dupes <kaynak> --min-size 1mb  İçeriği aynı dosyalar
+              boyut cleanup <kaynak>             Temizlik önerileri (--exclude yol1;yol2)
+              boyut dupes <kaynak>               İçeriği aynı dosyalar
+                  --min-size 1mb --keep oldest|newest|shortest|longest
               boyut diff <eski.boyut> <yeni.boyut>  İki tarama arasında ne büyüdü / silindi
               boyut diff <kök>                   Uygulamanın tarama geçmişindeki son iki tarama
-                  --depth 2 --top 15
+                  --depth 2 --top 15 --filter all|grown|added|shrunk --csv fark.csv
+              boyut history [kök]                Kayıtlı tarama geçmişi ve disk kullanımı (--prune)
               boyut refresh <kök | tarama.boyut>  Taramayı NTFS değişiklik günlüğüyle saniyeler içinde güncelle
                   --save yeni.boyut              (kök verilirse sonuç geçmişe eklenir)
 
@@ -465,7 +530,7 @@ internal static class Program
         }
 
         private static bool IsFlag(string arg) => arg is "--case" or "--full-path" or "--no-hidden" or "--follow-links"
-            or "--streams" or "--files-only" or "--dirs-only";
+            or "--streams" or "--files-only" or "--dirs-only" or "--prune";
 
         public bool Flag(string name) => named.ContainsKey(name);
         public string? Value(string name) => named.TryGetValue(name, out var v) ? v : null;

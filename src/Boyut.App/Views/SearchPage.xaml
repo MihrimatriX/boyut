@@ -85,6 +85,7 @@
                         VerticalAlignment="Center"
                         FontFamily="{StaticResource MonoFont}"
                         IsSpellCheckEnabled="False"
+                        KeyDown="OnQueryKeyDown"
                         PlaceholderText="{x:Bind ViewModel.PlaceholderText, Mode=OneWay}"
                         Text="{x:Bind ViewModel.QueryText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     <Button
@@ -111,14 +112,25 @@
                     </ItemsRepeater.Layout>
                     <ItemsRepeater.ItemTemplate>
                         <DataTemplate x:DataType="vm:TokenChip">
-                            <Border
+                            <Button
                                 Padding="10,3"
                                 Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                                CornerRadius="12">
-                                <TextBlock FontSize="12">
-                                    <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Kind}" /><Run Text=" " /><Run FontFamily="{StaticResource MonoFont}" Text="{x:Bind Value}" />
-                                </TextBlock>
-                            </Border>
+                                BorderThickness="0"
+                                Click="OnTokenChipClick"
+                                CornerRadius="12"
+                                Tag="{x:Bind}"
+                                ToolTipService.ToolTip="Bu filtreyi kaldırmak için tıklayın">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock FontSize="12">
+                                        <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Kind}" /><Run Text=" " /><Run FontFamily="{StaticResource MonoFont}" Text="{x:Bind Value}" />
+                                    </TextBlock>
+                                    <FontIcon
+                                        VerticalAlignment="Center"
+                                        FontSize="9"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Glyph="&#xE711;" />
+                                </StackPanel>
+                            </Button>
                         </DataTemplate>
                     </ItemsRepeater.ItemTemplate>
                 </ItemsRepeater>
@@ -364,7 +376,51 @@
                         SelectionMode="Extended">
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="vm:ResultRow">
-                                <Grid controls:Columns.Layout="{x:Bind vm:SearchViewModel.Current.Columns}">
+                                <Grid
+                                    controls:Columns.Layout="{x:Bind vm:SearchViewModel.Current.Columns}"
+                                    Background="Transparent">
+                                    <Grid.ContextFlyout>
+                                        <MenuFlyout Opening="OnResultMenuOpening">
+                                            <MenuFlyoutItem Click="OnShowInTreeClick" Text="Ağaçta göster">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xE8B7;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutItem Click="OnRevealClick" Text="Gezgin'de göster">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xE838;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutItem Click="OnOpenResultClick" Text="Aç">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xE8E5;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutItem
+                                                Click="OnCopyPathsClick"
+                                                KeyboardAcceleratorTextOverride="Ctrl+C"
+                                                Text="Yolları kopyala">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xE8C8;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutItem Click="OnOpenTerminalClick" Text="Terminalde aç">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xE756;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutSeparator />
+                                            <MenuFlyoutItem
+                                                Click="OnRecycleClick"
+                                                KeyboardAcceleratorTextOverride="Del"
+                                                Text="Geri Dönüşüm'e taşı">
+                                                <MenuFlyoutItem.Icon>
+                                                    <FontIcon Glyph="&#xE74D;" />
+                                                </MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                        </MenuFlyout>
+                                    </Grid.ContextFlyout>
+
                                     <Grid ColumnSpacing="10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -399,11 +455,27 @@
                                         TextTrimming="CharacterEllipsis"
                                         TextWrapping="NoWrap"
                                         ToolTipService.ToolTip="{x:Bind Folder}" />
-                                    <TextBlock
-                                        Grid.Column="2"
-                                        FontWeight="{x:Bind services:Ui.Weight(IsLarge)}"
-                                        Style="{StaticResource CellNumber}"
-                                        Text="{x:Bind SizeText}" />
+                                    <Grid Grid.Column="2" VerticalAlignment="Center" RowSpacing="2">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="3" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock
+                                            FontWeight="{x:Bind services:Ui.Weight(IsLarge)}"
+                                            Style="{StaticResource CellNumber}"
+                                            Text="{x:Bind SizeText}" />
+                                        <Grid Grid.Row="1" CornerRadius="1.5">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="{x:Bind services:BarWidth.Empty(SharePercent)}" />
+                                                <ColumnDefinition Width="{x:Bind services:BarWidth.Filled(SharePercent)}" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border
+                                                Grid.Column="1"
+                                                Background="{x:Bind services:Ui.Brush(BadgeColor)}"
+                                                CornerRadius="1.5"
+                                                Opacity="0.85" />
+                                        </Grid>
+                                    </Grid>
                                     <TextBlock
                                         Grid.Column="3"
                                         Style="{StaticResource CellSecondary}"

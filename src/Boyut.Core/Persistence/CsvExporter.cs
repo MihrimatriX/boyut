@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Boyut.Core.Analysis;
 using Boyut.Core.Model;
 
 namespace Boyut.Core.Persistence;
@@ -36,6 +37,35 @@ public static class CsvExporter
         string sep = Separator(culture);
         WriteHeader(writer, sep);
         foreach (int node in nodes) WriteRow(index, writer, node, index.Depth(node), sep);
+    }
+
+    public static void ExportDiff(SnapshotDiff diff, TextWriter writer, int maxDepth = 6,
+        DiffFilter filter = DiffFilter.All, CultureInfo? culture = null)
+    {
+        culture ??= CultureInfo.CurrentCulture;
+        string sep = Separator(culture);
+        writer.WriteLine(string.Join(sep, "Yol", "Ad", "Tür", "Durum", "Önce (bayt)", "Sonra (bayt)", "Fark (bayt)", "Derinlik"));
+
+        var stack = new Stack<(DiffEntry Entry, int Depth)>();
+        stack.Push((SnapshotDiff.Root, 0));
+        while (stack.Count > 0)
+        {
+            var (entry, depth) = stack.Pop();
+            var sb = new StringBuilder(256);
+            Append(sb, diff.FullPath(entry), sep).Append(sep);
+            Append(sb, diff.Name(entry), sep).Append(sep);
+            sb.Append(diff.IsDirectory(entry) ? "Klasör" : "Dosya").Append(sep);
+            sb.Append(diff.Kind(entry) switch { ChangeKind.Added => "Yeni", ChangeKind.Removed => "Silindi", _ => "Değişti" }).Append(sep);
+            sb.Append(diff.OldSize(entry).ToString(CultureInfo.InvariantCulture)).Append(sep);
+            sb.Append(diff.NewSize(entry).ToString(CultureInfo.InvariantCulture)).Append(sep);
+            sb.Append(diff.Delta(entry).ToString(CultureInfo.InvariantCulture)).Append(sep);
+            sb.Append(depth.ToString(CultureInfo.InvariantCulture));
+            writer.WriteLine(sb.ToString());
+
+            if (depth >= maxDepth || !diff.IsDirectory(entry)) continue;
+            var children = diff.Children(entry, filter);
+            for (int i = children.Count - 1; i >= 0; i--) stack.Push((children[i], depth + 1));
+        }
     }
 
     public static void ExportToFile(string path, Action<TextWriter> write)

@@ -4,7 +4,9 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Windows.Foundation;
 using Windows.UI;
 
 namespace Boyut.App.Controls;
@@ -17,7 +19,12 @@ public sealed record TreemapTile(int Node, string Name, string SizeText, double 
 
     /// <summary>Extra tooltip line, e.g. the share of the folder.</summary>
     public string Detail { get; init; } = "";
+
+    /// <summary>Optional payload (e.g. DiffEntry for the Changes diff treemap).</summary>
+    public object? Tag { get; init; }
 }
+
+public sealed record TreemapTileContextEventArgs(TreemapTile Tile, FrameworkElement Anchor, Point Position);
 
 /// <summary>
 /// Squarified treemap of one folder, two levels deep (WizTree / SpaceSniffer style): big folders show a header strip
@@ -33,6 +40,7 @@ public sealed partial class TreemapView : Grid
     private readonly Dictionary<int, Border> elements = [];
     private readonly DispatcherQueueTimer resizeTimer;
     private Border? highlighted;
+    private Border? hovered;
 
     public TreemapView()
     {
@@ -45,6 +53,7 @@ public sealed partial class TreemapView : Grid
         resizeTimer.Tick += (_, _) => Render();
         SizeChanged += (_, _) => { resizeTimer.Stop(); resizeTimer.Start(); };
         ActualThemeChanged += (_, _) => Highlight();
+        PointerExited += (_, _) => ClearHover();
         Unloaded += (_, _) => resizeTimer.Stop();
     }
 
@@ -68,12 +77,16 @@ public sealed partial class TreemapView : Grid
     }
 
     public event EventHandler<TreemapTile>? TileInvoked;
+    public event EventHandler<TreemapTile?>? TileHovered;
+    public event EventHandler<TreemapTileContextEventArgs>? TileRightTapped;
 
     private void Render()
     {
         canvas.Children.Clear();
         elements.Clear();
         highlighted = null;
+        hovered = null;
+        TileHovered?.Invoke(this, null);
         var items = Items;
         double width = ActualWidth, height = ActualHeight;
         if (items is null || items.Count == 0 || width < 8 || height < 8) return;
@@ -132,13 +145,56 @@ public sealed partial class TreemapView : Grid
         AutomationProperties.SetName(tile, label.Replace('\n', ' '));
 
         tile.Tapped += (_, e) => { e.Handled = true; TileInvoked?.Invoke(this, item); };
-        tile.PointerEntered += (_, _) => tile.Opacity = 0.85;
-        tile.PointerExited += (_, _) => tile.Opacity = 1;
+        tile.RightTapped += (_, e) =>
+        {
+            e.Handled = true;
+            TileRightTapped?.Invoke(this, new TreemapTileContextEventArgs(item, tile, e.GetPosition(tile)));
+        };
+        tile.PointerEntered += (_, _) => SetHover(tile, item);
+        tile.PointerExited += (_, _) =>
+        {
+            if (ReferenceEquals(hovered, tile)) ClearHover();
+        };
 
         Canvas.SetLeft(tile, r.X + Gap / 2);
         Canvas.SetTop(tile, r.Y + Gap / 2);
         canvas.Children.Add(tile);
         if (item.Node >= 0) elements[item.Node] = tile;
+    }
+
+    private void SetHover(Border tile, TreemapTile item)
+    {
+        if (ReferenceEquals(hovered, tile)) return;
+        ClearHoverVisual();
+        hovered = tile;
+        tile.Opacity = 0.90;
+        if (!ReferenceEquals(tile, highlighted))
+        {
+            tile.BorderBrush = new SolidColorBrush(ActualTheme == ElementTheme.Dark
+                ? Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF)
+                : Color.FromArgb(0x90, 0x14, 0x20, 0x2B));
+            tile.BorderThickness = new Thickness(1.5);
+        }
+        TileHovered?.Invoke(this, item);
+    }
+
+    private void ClearHover()
+    {
+        if (hovered is null) return;
+        ClearHoverVisual();
+        TileHovered?.Invoke(this, null);
+    }
+
+    private void ClearHoverVisual()
+    {
+        if (hovered is null) return;
+        hovered.Opacity = 1;
+        if (!ReferenceEquals(hovered, highlighted))
+        {
+            hovered.BorderThickness = new Thickness(0);
+            hovered.BorderBrush = null;
+        }
+        hovered = null;
     }
 
     private static TextBlock Label(string text, bool bold, VerticalAlignment alignment) => new()

@@ -85,6 +85,32 @@ public sealed class SnapshotHistory(string folder)
         return removed;
     }
 
+    /// <summary>Total bytes and snapshot file count kept on disk (for one root or all roots).</summary>
+    public (long Bytes, int Count) DiskUsage(string? root = null)
+    {
+        if (root is not null) return FolderUsage(Path.Combine(folder, KeyFor(root)));
+        if (!Directory.Exists(folder)) return (0, 0);
+        long bytes = 0;
+        int count = 0;
+        foreach (string dir in Directory.EnumerateDirectories(folder))
+        {
+            var (b, c) = FolderUsage(dir);
+            bytes += b;
+            count += c;
+        }
+        return (bytes, count);
+    }
+
+    public bool DeleteFile(string file) => TryDelete(file);
+
+    /// <summary>Runs the retention policy across every tracked root. Returns total deleted snapshots.</summary>
+    public int PruneAll(DateTime nowUtc)
+    {
+        int removed = 0;
+        foreach (var (latest, _) in ListRoots()) removed += Prune(latest.RootPath, nowUtc);
+        return removed;
+    }
+
     public void Forget(string root)
     {
         string dir = Path.Combine(folder, KeyFor(root));
@@ -100,6 +126,19 @@ public sealed class SnapshotHistory(string folder)
             try { Directory.Delete(dir, recursive: true); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
+    }
+
+    private static (long Bytes, int Count) FolderUsage(string dir)
+    {
+        if (!Directory.Exists(dir)) return (0, 0);
+        long bytes = 0;
+        int count = 0;
+        foreach (string file in Directory.EnumerateFiles(dir, "*" + SnapshotSerializer.FileExtension))
+        {
+            try { bytes += new FileInfo(file).Length; count++; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+        return (bytes, count);
     }
 
     private static IReadOnlyList<HistoryEntry> ListFolder(string dir)
@@ -134,14 +173,81 @@ public sealed class SnapshotHistory(string folder)
 /// <summary>Which old scans to drop. Pure function so the policy can be tested without files.</summary>
 public static class SnapshotRetention
 {
+    /// <summary>
+    /// Grandfather-Father-Son retention: keeps the newest scan always, up to 24 scans from the last 24 hours,
+    /// one scan per day for days 2–7, one per ISO week for weeks 2–12, and one per month up to a year.
+    /// Keeps storage bounded (~35–45 scans max even under hourly monitoring) while still answering
+    /// "what grew since yesterday / last week / last month?".
+    /// </summary>
     /// <param name="scansNewestFirst">Scan times of one root, newest first.</param>
     /// <returns>Indices into <paramref name="scansNewestFirst"/> to delete. Index 0 (the newest) is never deleted.</returns>
     public static IEnumerable<int> SelectToDelete(IReadOnlyList<DateTime> scansNewestFirst, DateTime nowUtc)
     {
-        // TODO(human): replace this placeholder ("keep the newest 10") with a policy that still answers
-        // "what grew since last week / last month?" when the background monitor scans every hour.
-        // A scan is ~15–25 MB for a full C: drive. Return indices to delete; never 0 (the newest).
-        const int keep = 10;
-        for (int i = keep; i < scansNewestFirst.Count; i++) yield return i;
+        if (scansNewestFirst.Count <= 1) yield break;
+
+        var keptDays = new HashSet<DateOnly>();
+        var keptWeeks = new HashSet<(int Year, int Week)>();
+        var keptMonths = new HashSet<(int Year, int Month)>();
+        int keptRecent = 0;
+
+        for (int i = 0; i < scansNewestFirst.Count; i++)
+        {
+            var stamp = scansNewestFirst[i];
+            var age = nowUtc - stamp;
+            var day = DateOnly.FromDateTime(stamp);
+            var week = (ISOWeek.GetYear(stamp), ISOWeek.GetWeekOfYear(stamp));
+            var month = (stamp.Year, stamp.Month);
+
+            // Always keep the newest scan (index 0) and mark its buckets so older scans in the same slot can be pruned.
+            if (i == 0)
+            {
+                keptRecent++;
+                keptDays.Add(day);
+                keptWeeks.Add(week);
+                keptMonths.Add(month);
+                continue;
+            }
+
+            if (age <= TimeSpan.FromHours(24))
+            {
+                if (keptRecent < 24)
+                {
+                    keptRecent++;
+                    keptDays.Add(day);
+                    keptWeeks.Add(week);
+                    keptMonths.Add(month);
+                    continue;
+                }
+                yield return i;
+            }
+            else if (age <= TimeSpan.FromDays(7))
+            {
+                if (keptDays.Add(day))
+                {
+                    keptWeeks.Add(week);
+                    keptMonths.Add(month);
+                    continue;
+                }
+                yield return i;
+            }
+            else if (age <= TimeSpan.FromDays(84))
+            {
+                if (keptWeeks.Add(week))
+                {
+                    keptMonths.Add(month);
+                    continue;
+                }
+                yield return i;
+            }
+            else if (age <= TimeSpan.FromDays(365))
+            {
+                if (keptMonths.Add(month)) continue;
+                yield return i;
+            }
+            else
+            {
+                yield return i;
+            }
+        }
     }
 }

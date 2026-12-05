@@ -22,11 +22,15 @@ public static class Program
         if (args.Length > 0 && args[0] == Services.BackgroundMonitor.Verb)
             return Services.BackgroundMonitor.RunAsync().GetAwaiter().GetResult();
 
+        // Single-instance UI: notifications and Explorer context menu focus the existing window instead of opening duplicates.
+        using var singleInstance = Services.SingleInstance.TryAcquireOrForward(args);
+        if (singleInstance is null) return 0;
+
         Application.Start(p =>
         {
             var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
             SynchronizationContext.SetSynchronizationContext(context);
-            _ = new App(args);
+            _ = new App(args, singleInstance);
         });
         return 0;
     }

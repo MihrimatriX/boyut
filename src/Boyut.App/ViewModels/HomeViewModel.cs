@@ -26,6 +26,7 @@ public sealed partial class HomeViewModel : ObservableObject
     public ScanSession Session => ScanSession.Current;
     public ObservableCollection<DriveItem> Drives { get; } = [];
     public ObservableCollection<RecentItem> Recent { get; } = [];
+    public ObservableCollection<QuickFolderItem> QuickFolders { get; } = [];
 
     [ObservableProperty] public partial string PathText { get; set; } = "";
     [ObservableProperty] public partial bool UseMft { get; set; }
@@ -33,8 +34,10 @@ public sealed partial class HomeViewModel : ObservableObject
     [ObservableProperty] public partial bool FollowLinks { get; set; }
     [ObservableProperty] public partial bool IncludeStreams { get; set; }
     [ObservableProperty] public partial bool ShowAdminTip { get; set; }
+    [ObservableProperty] public partial string HistorySummary { get; private set; } = "";
 
     public bool HasRecent => Recent.Count > 0;
+    public bool HasQuickFolders => QuickFolders.Count > 0;
 
     partial void OnUseMftChanged(bool value) { SettingsStore.Current.UseMft = value; SettingsStore.Save(); }
     partial void OnIncludeHiddenChanged(bool value) { SettingsStore.Current.IncludeHidden = value; SettingsStore.Save(); }
@@ -59,10 +62,11 @@ public sealed partial class HomeViewModel : ObservableObject
         loading = true;
         try
         {
-            var (drives, roots) = await Task.Run(() =>
+            var (drives, roots, usage, quick) = await Task.Run(() =>
             {
                 SettingsStore.MigrateLegacySnapshots();
                 var roots = SettingsStore.History.ListRoots();
+                var usage = SettingsStore.History.DiskUsage();
                 var list = new List<DriveItem>();
                 foreach (var drive in DriveInfo.GetDrives())
                 {
@@ -70,16 +74,22 @@ public sealed partial class HomeViewModel : ObservableObject
                     {
                         if (!drive.IsReady) continue;
                         var last = roots.FirstOrDefault(r => string.Equals(r.Latest.RootPath.TrimEnd('\\'), drive.Name.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
-                        list.Add(DriveItem.From(drive, last.Latest?.ScannedAtUtc));
+                        list.Add(DriveItem.From(drive, last.Latest, last.Count));
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
                 }
-                return (list, roots);
+                return (list, roots, usage, BuildQuickFolders());
             });
             Drives.Clear();
             foreach (var d in drives) Drives.Add(d);
             Recent.Clear();
-            foreach (var (latest, count) in roots.Take(MaxRecent)) Recent.Add(new RecentItem(latest, count));
+            foreach (var (latest, count) in roots.Take(MaxRecent)) Recent.Add(new RecentItem(latest, count, this));
+            if (QuickFolders.Count == 0)
+            {
+                foreach (var q in quick) QuickFolders.Add(q);
+                OnPropertyChanged(nameof(HasQuickFolders));
+            }
+            HistorySummary = usage.Count > 0 ? $"{Ui.Count(usage.Count)} kayıt · {Ui.Size(usage.Bytes)}" : "";
             OnPropertyChanged(nameof(HasRecent));
         }
         finally
@@ -87,6 +97,33 @@ public sealed partial class HomeViewModel : ObservableObject
             loading = false;
         }
         if (reloadPending) { reloadPending = false; Refresh(); }
+    }
+
+    private static List<QuickFolderItem> BuildQuickFolders()
+    {
+        string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        (string Name, string Path, string Glyph)[] candidates =
+        [
+            ("İndirilenler", Path.Combine(userProfile, "Downloads"), "\uE896"),
+            ("Kullanıcı", userProfile, "\uE77B"),
+            ("Belgeler", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "\uE8A5"),
+            ("Masaüstü", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "\uE7F4"),
+            ("AppData", Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "\uE713"),
+        ];
+        var result = new List<QuickFolderItem>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, path, glyph) in candidates)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !seen.Add(path) || !Directory.Exists(path)) continue;
+            result.Add(new QuickFolderItem(name, path, glyph));
+        }
+        return result;
+    }
+
+    internal void ForgetRoot(string rootPath)
+    {
+        SettingsStore.History.Forget(rootPath);
+        Refresh();
     }
 
     [RelayCommand]
@@ -117,6 +154,16 @@ public sealed partial class HomeViewModel : ObservableObject
     }
 }
 
+public sealed partial class QuickFolderItem(string name, string path, string glyph) : ObservableObject
+{
+    public string Name { get; } = name;
+    public string Path { get; } = path;
+    public string Glyph { get; } = glyph;
+
+    [RelayCommand]
+    private void Scan() => App.MainWindow?.StartScan(Path);
+}
+
 public sealed partial class DriveItem : ObservableObject
 {
     public required string Name { get; init; }
@@ -127,6 +174,9 @@ public sealed partial class DriveItem : ObservableObject
     public string UsedText { get; init; } = "";
     public string FreeText { get; init; } = "";
     public bool IsNtfs { get; init; }
+    public string? LatestFile { get; init; }
+    public bool HasSnapshot => LatestFile is not null;
+    public bool HasChanges { get; init; }
 
     public string LastScanText { get; init; } = "Henüz taranmadı";
 
@@ -135,7 +185,21 @@ public sealed partial class DriveItem : ObservableObject
     [RelayCommand]
     private void Scan() => App.MainWindow?.StartScan(Root);
 
-    public static DriveItem From(DriveInfo drive, DateTime? lastScanUtc)
+    [RelayCommand]
+    private void OpenLatest()
+    {
+        if (LatestFile is { } file && File.Exists(file)) App.MainWindow?.OpenSnapshot(file, refresh: true);
+        else App.MainWindow?.StartScan(Root);
+    }
+
+    [RelayCommand]
+    private void ShowChanges()
+    {
+        ScanSession.Current.PendingChangesRoot = Root;
+        App.MainWindow?.Navigate("changes");
+    }
+
+    public static DriveItem From(DriveInfo drive, HistoryEntry? latest, int scanCount)
     {
         string letter = drive.Name.TrimEnd('\\');
         string label = drive.VolumeLabel;
@@ -175,12 +239,14 @@ public sealed partial class DriveItem : ObservableObject
             UsedText = $"{Ui.Size(used)} kullanılıyor",
             FreeText = $"{Ui.Size(free)} boş / {Ui.Size(total)}",
             IsNtfs = string.Equals(drive.DriveFormat, "NTFS", StringComparison.OrdinalIgnoreCase),
-            LastScanText = lastScanUtc is { } t ? "Son tarama: " + Ui.Relative(t) : "Henüz taranmadı",
+            LatestFile = latest?.File,
+            HasChanges = scanCount >= 2,
+            LastScanText = latest is { } entry ? "Son tarama: " + Ui.Relative(entry.ScannedAtUtc) : "Henüz taranmadı",
         };
     }
 }
 
-public sealed partial class RecentItem(HistoryEntry latest, int scanCount) : ObservableObject
+public sealed partial class RecentItem(HistoryEntry latest, int scanCount, HomeViewModel owner) : ObservableObject
 {
     public string Path => latest.RootPath;
     public string When => Ui.Relative(latest.ScannedAtUtc) + $" · {latest.Header.Metadata.Duration.TotalSeconds:0.#} sn";
@@ -205,4 +271,7 @@ public sealed partial class RecentItem(HistoryEntry latest, int scanCount) : Obs
         ScanSession.Current.PendingChangesRoot = latest.RootPath;
         App.MainWindow?.Navigate("changes");
     }
+
+    [RelayCommand]
+    private void Forget() => owner.ForgetRoot(latest.RootPath);
 }

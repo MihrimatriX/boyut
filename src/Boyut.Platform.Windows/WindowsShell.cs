@@ -150,4 +150,12 @@ public static class WindowsShell
         if (!NativeMethods.GetFileInformationByHandle(handle, out var info)) return null;
         return (info.VolumeSerialNumber, ((ulong)info.FileIndexHigh << 32) | info.FileIndexLow);
     }
+
+    /// <summary>Restores the window if minimized and brings it to the foreground.</summary>
+    public static void BringWindowToFront(nint hwnd)
+    {
+        if (hwnd == 0) return;
+        if (NativeMethods.IsIconic(hwnd)) NativeMethods.ShowWindow(hwnd, NativeMethods.SW_RESTORE);
+        NativeMethods.SetForegroundWindow(hwnd);
+    }
 }

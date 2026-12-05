@@ -136,6 +136,31 @@
                 </Border>
             </Grid>
 
+            <!-- Quick folders -->
+            <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.HasQuickFolders, Mode=OneWay}">
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Hızlı erişim" />
+                <ItemsRepeater ItemsSource="{x:Bind ViewModel.QuickFolders}">
+                    <ItemsRepeater.Layout>
+                        <StackLayout Orientation="Horizontal" Spacing="8" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="vm:QuickFolderItem">
+                            <Button
+                                Command="{x:Bind ScanCommand}"
+                                ToolTipService.ToolTip="{x:Bind Path}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon
+                                        FontSize="14"
+                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                        Glyph="{x:Bind Glyph}" />
+                                    <TextBlock Text="{x:Bind Name}" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </StackPanel>
+
             <!-- Drives -->
             <StackPanel Spacing="12">
                 <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Sürücüler" />
@@ -144,14 +169,14 @@
                         <UniformGridLayout
                             ItemsStretch="Fill"
                             MinColumnSpacing="16"
-                            MinItemWidth="300"
+                            MinItemWidth="320"
                             MinRowSpacing="16" />
                     </ItemsRepeater.Layout>
                     <ItemsRepeater.ItemTemplate>
                         <DataTemplate x:DataType="vm:DriveItem">
                             <Border Style="{StaticResource Card}">
                                 <StackPanel Spacing="10">
-                                    <Grid ColumnSpacing="12">
+                                    <Grid ColumnSpacing="10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
@@ -170,12 +195,28 @@
                                                 TextTrimming="CharacterEllipsis" />
                                             <TextBlock Style="{StaticResource CardLabel}" Text="{x:Bind Detail}" />
                                         </StackPanel>
-                                        <Button
+                                        <StackPanel
                                             Grid.Column="2"
                                             VerticalAlignment="Center"
-                                            Command="{x:Bind ScanCommand}"
-                                            Content="Tara"
-                                            Style="{StaticResource AccentButtonStyle}" />
+                                            Orientation="Horizontal"
+                                            Spacing="6">
+                                            <Button
+                                                AutomationProperties.Name="Sürücü değişimleri"
+                                                Command="{x:Bind ShowChangesCommand}"
+                                                ToolTipService.ToolTip="Son taramalar arasındaki değişimleri göster"
+                                                Visibility="{x:Bind HasChanges}">
+                                                <FontIcon FontSize="14" Glyph="&#xE81C;" />
+                                            </Button>
+                                            <Button
+                                                Command="{x:Bind OpenLatestCommand}"
+                                                Content="Aç"
+                                                ToolTipService.ToolTip="Son kaydı aç ve değişiklik günlüğüyle güncelle"
+                                                Visibility="{x:Bind HasSnapshot}" />
+                                            <Button
+                                                Command="{x:Bind ScanCommand}"
+                                                Content="Tara"
+                                                Style="{StaticResource AccentButtonStyle}" />
+                                        </StackPanel>
                                     </Grid>
                                     <ProgressBar
                                         Foreground="{x:Bind services:Ui.UsageBrush(UsedPercent)}"
@@ -200,7 +241,15 @@
 
             <!-- Recent scans -->
             <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.HasRecent, Mode=OneWay}">
-                <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Son taramalar" />
+                <Grid>
+                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Son taramalar" />
+                    <TextBlock
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        Style="{StaticResource CardLabel}"
+                        Text="{x:Bind ViewModel.HistorySummary, Mode=OneWay}"
+                        Visibility="{x:Bind services:Ui.ShowIf(ViewModel.HistorySummary), Mode=OneWay}" />
+                </Grid>
                 <Border Padding="4" Style="{StaticResource Card}">
                     <ItemsRepeater ItemsSource="{x:Bind ViewModel.Recent}">
                         <ItemsRepeater.ItemTemplate>
@@ -245,6 +294,13 @@
                                             Command="{x:Bind RescanCommand}"
                                             ToolTipService.ToolTip="Yeniden tara">
                                             <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                                        </Button>
+                                        <Button
+                                            AutomationProperties.Name="Geçmişten kaldır"
+                                            Command="{x:Bind ForgetCommand}"
+                                            Style="{StaticResource SubtleButtonStyle}"
+                                            ToolTipService.ToolTip="Bu klasörün tarama geçmişini kaldır">
+                                            <FontIcon FontSize="14" Glyph="&#xE74D;" />
                                         </Button>
                                     </StackPanel>
                                 </Grid>

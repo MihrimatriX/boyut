@@ -42,7 +42,24 @@ public sealed partial class SettingsPage : Page
             MonitorDrives.Children.Add(box);
         }
         _ = UpdateMonitorStatusAsync();
+        _ = UpdateHistoryUsageAsync();
+        UpdateExclusionsUi();
         loading = false;
+    }
+
+    private async Task UpdateHistoryUsageAsync()
+    {
+        var (bytes, count) = await Task.Run(() => SettingsStore.History.DiskUsage());
+        HistoryUsageText.Text = count == 0
+            ? "Kayıtlı tarama geçmişi yok."
+            : $"Tarama geçmişi: {Ui.Count(count)} kayıt · {Ui.Size(bytes)} disk alanı kullanıyor (son 24 saat, 7 gün, 12 hafta, 12 ay saklanır).";
+    }
+
+    private void UpdateExclusionsUi()
+    {
+        int count = SettingsStore.Current.CleanupExclusions.Count;
+        ExclusionsPanel.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ExclusionsText.Text = $"Temizlikte yoksayılan {Ui.Count(count)} klasör var.";
     }
 
     // ---- background monitor -----------------------------------------------------------------
@@ -134,9 +151,45 @@ public sealed partial class SettingsPage : Page
         FileActions.Open(SettingsStore.Folder);
     }
 
-    private void OnClearRecent(object sender, RoutedEventArgs e)
+    private async void OnPruneHistory(object sender, RoutedEventArgs e)
     {
-        SettingsStore.History.ForgetAll();
+        int removed = await Task.Run(() => SettingsStore.History.PruneAll(DateTime.UtcNow));
+        await UpdateHistoryUsageAsync();
         ViewModels.HomeViewModel.Current.Refresh();
+        ScanSession.Current.Notice = removed == 0
+            ? "Silinecek fazla geçmiş kaydı bulunmadı."
+            : $"{Ui.Count(removed)} eski tarama kaydı temizlendi.";
+        ScanSession.Current.NoticeIsError = false;
+    }
+
+    private async void OnClearRecent(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Tarama geçmişi silinsin mi?",
+            Content = "Kaydedilmiş tüm taramalar ve Değişimler geçmişi kalıcı olarak kaldırılacak. Diskteki dosyalarınıza dokunulmaz.",
+            PrimaryButtonText = "Geçmişi sil",
+            CloseButtonText = "Vazgeç",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        if (await FileActions.Themed(dialog).ShowAsync() != ContentDialogResult.Primary) return;
+
+        await Task.Run(SettingsStore.History.ForgetAll);
+        await UpdateHistoryUsageAsync();
+        ViewModels.HomeViewModel.Current.Refresh();
+    }
+
+    private void OnClearExclusions(object sender, RoutedEventArgs e)
+    {
+        SettingsStore.Current.CleanupExclusions.Clear();
+        SettingsStore.Save();
+        UpdateExclusionsUi();
+        ViewModels.CleanupViewModel.Current.Reload();
+    }
+
+    private async void OnShowShortcuts(object sender, RoutedEventArgs e)
+    {
+        if (App.MainWindow is { } window) await window.ShowShortcutsDialogAsync();
     }
 }
