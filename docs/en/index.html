@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boyut — disk space analyzer for Windows</title>
+<meta name="description" content="A free, open source Windows app that shows what fills your disk in seconds. Reads the NTFS file table (MFT) directly, draws a treemap and tells you what is safe to delete.">
+<link rel="canonical" href="https://mihrimatrix.github.io/boyut/en/">
+<link rel="alternate" hreflang="tr" href="https://mihrimatrix.github.io/boyut/">
+<link rel="alternate" hreflang="en" href="https://mihrimatrix.github.io/boyut/en/">
+<link rel="alternate" hreflang="x-default" href="https://mihrimatrix.github.io/boyut/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Boyut">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://mihrimatrix.github.io/boyut/en/">
+<meta property="og:title" content="Boyut — disk space analyzer for Windows">
+<meta property="og:description" content="See what fills your disk at a glance. Treemap, advanced search, cleanup suggestions, differences between scans. Free and open source.">
+<meta property="og:image" content="https://mihrimatrix.github.io/boyut/en/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F4F6F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1520" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Boyut", "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "UtilitiesApplication", "description": "A free, open source Windows app that shows what fills your disk in seconds. Reads the NTFS file table (MFT) directly, draws a treemap and tells you what is safe to delete.", "url": "https://mihrimatrix.github.io/boyut/en/", "downloadUrl": "https://github.com/MihrimatriX/boyut/releases/latest", "license": "https://opensource.org/license/mit", "inLanguage": ["tr", "en"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="brand" href="#"><img src="../icon.png" alt="" width="28" height="28">Boyut</a>
+  <nav aria-label="Page">
+    <a class="hide-sm" href="#app">The app</a>
+    <a class="hide-sm" href="#speed">Speed</a>
+    <a class="hide-sm" href="#search">Search</a>
+    <a href="#download">Download</a>
+    <a href="https://github.com/MihrimatriX/boyut">GitHub</a>
+    <a href="../" lang="tr" hreflang="tr">Türkçe</a>
+  </nav>
+</header>
+
+<main>
+<div class="wrap">
+  <div class="hero">
+    <h1>See what fills your disk at a glance.</h1>
+    <div>
+      <p class="lede">Boyut (Turkish for “size”) is a folder and disk space analyzer for Windows. On NTFS drives it reads the file table (MFT) directly. <strong>It scans a full C: drive in seconds</strong>, shows the space used on a treemap and tells you what is safe to delete.</p>
+      <div class="cta">
+        <a class="btn primary" id="get" href="https://github.com/MihrimatriX/boyut/releases/latest/download/Boyut-win-x64.zip">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12"/></svg>
+          <span>Download for Windows</span>
+        </a>
+        <a class="btn" href="https://github.com/MihrimatriX/boyut">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          Source code
+        </a>
+      </div>
+      <p class="fine">Windows 10 2004 or later; English and Turkish. <a href="#download">ARM64 and command line packages</a> are below. No installation: unzip and run <code>Boyut.exe</code>. Free and open source (MIT).</p>
+    </div>
+  </div>
+
+  <div class="map-shell" id="demo">
+    <div class="map-bar">
+      <nav class="crumbs" id="crumbs" aria-label="Location"></nav>
+      <div class="scanstat" id="scanstat" aria-live="polite"></div>
+    </div>
+    <div class="map" id="map" role="group" aria-label="Treemap of a sample C: drive"></div>
+    <div class="legend" id="legend"></div>
+    <p class="map-note">This is a sample drive, not a real scan. Click a folder to go inside; use the path above to go back. The app draws its tiles with the same layout algorithm (squarified treemap) and the same colours.</p>
+  </div>
+</div>
+
+<section id="app">
+  <div class="wrap">
+    <h2>Inside the app</h2>
+    <p class="intro">A native app in the Fluent design of Windows 11: Mica background, light and dark themes, keyboard shortcuts. The interface runs without administrator rights, so drag and drop from File Explorer keeps working. A separate helper process asks for the rights a fast scan needs.</p>
+    <div class="tabs" role="tablist" aria-label="Pages" id="tabs"></div>
+    <div class="shot">
+      <figure><img id="shotImg" src="ekran-agac.png" alt="The Boyut app, folder tree page" width="1346" height="873" fetchpriority="low"></figure>
+      <div class="cap" id="shotCap" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section id="speed">
+  <div class="wrap">
+    <h2>Why it is this fast</h2>
+    <p class="intro">Classic tools list every folder one by one. Boyut reads the raw NTFS file table, so it takes in the whole disk with a few large sequential reads. After that, everything works on compact arrays in memory.</p>
+    <div class="speed">
+      <div>
+        <ul class="bars" id="bars"></ul>
+        <p class="bars-note">Measured on a synthetic index of 1.3 million nodes, about the size of a full C: drive, in a 2-core container. An ordinary desktop does better.</p>
+        <div class="mem">
+          <div><b>108 MB</b>memory for 1.3 million nodes</div>
+          <div><b>34 MB</b>the same scan on disk</div>
+          <div><b>&lt; 1 s</b>update through the USN Journal</div>
+        </div>
+      </div>
+      <dl class="why">
+        <dt>Raw MFT reading</dt>
+        <dd>Walking folder by folder with <code>FindFirstFile</code> is 5 to 20 times slower, and <code>FSCTL_ENUM_USN_DATA</code> gives no file sizes. Boyut parses the $MFT records itself, including fixups, runlists, hard links, alternate data streams and WOF compression.</dd>
+        <dt>Arrays, not objects</dt>
+        <dd>Instead of one object per file it uses parallel arrays (<code>int[] parent</code>, <code>long[] size</code>) and a single pool of names. Memory use drops several times and a search becomes one tight loop.</dd>
+        <dt>Breadth-first order</dt>
+        <dd>Every node comes after its parent, so folder totals take a single pass from the end to the start.</dd>
+        <dt>Updates from the change journal</dt>
+        <dd>Every scan stores the position of the NTFS change journal (USN Journal). Update (F5) rereads only the folders that changed since then, without administrator rights.</dd>
+        <dt>Hard links count once</dt>
+        <dd>In folders such as WinSxS, one file has several names. All of them show in the tree but the size is added once, so you don't get the inflated numbers File Explorer shows.</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section id="search">
+  <div class="wrap">
+    <h2>Find files with a query</h2>
+    <p class="intro">Name, size, type, date, location and attributes go on one line. The console below really searches the sample drive above. Click an example or type your own query.</p>
+    <div class="console">
+      <form class="qform" id="qform" role="search">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+        <label class="sr" for="q">Query</label>
+        <input id="q" autocomplete="off" spellcheck="false" value="type:video size:>1gb">
+      </form>
+      <div class="chips" id="chips"></div>
+      <div class="qexplain" id="qexplain" aria-live="polite"></div>
+      <ul class="results" id="results"></ul>
+    </div>
+    <ul class="syntax">
+      <li><code>*.mp4;*.mkv</code><span>Wildcards. <code>;</code> means “or”.</span></li>
+      <li><code>**\node_modules</code><span>Matches at any depth.</span></li>
+      <li><code>size:10mb..500mb</code><span>A range, <code>&gt;</code>, <code>&lt;</code> or <code>empty</code>.</span></li>
+      <li><code>type:video,image</code><span>File type. <code>kind:dir</code> returns only folders.</span></li>
+      <li><code>modified:&lt;2024-06</code><span>Date. <code>age:&gt;90d</code> and <code>modified:today</code> work too.</span></li>
+      <li><code>attr:hidden,cloud</code><span>Hidden, system, link, cloud, hard link, compressed.</span></li>
+      <li><code>in:"*\Steam\*"</code><span>Searches below one folder.</span></li>
+      <li><code>-*.log -in:Windows</code><span>A leading <code>-</code> excludes.</span></li>
+      <li><code>ext:psd,tif</code><span>One of these extensions.</span></li>
+      <li><code>IMG_[0-9]???.*</code><span>Character classes. Quoted text is matched as it is.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>After the scan</h2>
+    <p class="intro">Knowing which folder is large is half the job. The rest is knowing what is safe to delete, what keeps growing and how many copies of a file you have.</p>
+    <div class="feats">
+      <div class="feat"><h3>Cleanup suggestions</h3><p><code>node_modules</code>, build output, browser and package caches, Windows Update leftovers. Each one is marked “safe”, “review” or “leave alone”, with the reason.</p></div>
+      <div class="feat"><h3>Duplicate finder</h3><p>Compares sizes first, then contents. Cloud placeholders such as OneDrive files are never opened, so looking for duplicates downloads nothing.</p></div>
+      <div class="feat"><h3>Changes</h3><p>Every scan goes into the history. Compare two scans of a drive and see what grew, was added or was deleted as a tree, and which folder most of the growth came from.</p><span class="k">On the command line: <code>boyut diff C:\</code></span></div>
+      <div class="feat"><h3>Background monitoring</h3><p>Task Scheduler scans the drives you choose, daily or hourly. You get a notification when free space drops below your threshold or a drive grows quickly.</p></div>
+      <div class="feat"><h3>Safe deletion</h3><p>Everything you delete goes to the Recycle Bin first and leaves the index at once. There is no need to scan again, and mistakes can be undone.</p></div>
+      <div class="feat"><h3>File Explorer menu</h3><p>Adds “Boyut ile analiz et” (analyze with Boyut) to the top level of the Windows 11 context menu. It needs no signature or administrator rights, but Developer Mode must be on.</p><span class="k">Set up: <code>tools\register-modern-context-menu.ps1</code></span></div>
+      <div class="feat"><h3>Export</h3><p>Save the whole tree or one folder as CSV. Or save the scan as a Brotli-compressed <code>.boyut</code> file and open it on another computer.</p></div>
+      <div class="feat"><h3>Command line</h3><p>The same core also comes as <code>boyut.exe</code>. Scan, search, analyze cleanup, find duplicates, compare and update from your scripts.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <h2>Download and run</h2>
+    <p class="intro">There is no installer. .NET and the Windows App SDK are in the package, so there is nothing else to install.</p>
+    <ul class="dl">
+      <li><a href="https://github.com/MihrimatriX/boyut/releases/latest/download/Boyut-win-x64.zip"><b>App, x64</b><span>Computers with Intel and AMD processors. This is the one for most.</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12"/></svg></a></li>
+      <li><a href="https://github.com/MihrimatriX/boyut/releases/latest/download/Boyut-win-arm64.zip"><b>App, ARM64</b><span>Windows computers with ARM processors such as Snapdragon.</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12"/></svg></a></li>
+      <li><a href="https://github.com/MihrimatriX/boyut/releases/latest/download/boyut-cli-win-x64.zip"><b>Command line, x64</b><span>A single file: <code>boyut.exe</code></span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12"/></svg></a></li>
+      <li><a href="https://github.com/MihrimatriX/boyut/releases/latest/download/boyut-cli-win-arm64.zip"><b>Command line, ARM64</b><span>A single file: <code>boyut.exe</code></span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12"/></svg></a></li>
+    </ul>
+    <p class="verify">To verify a download, compare the output of <code>Get-FileHash Boyut-win-x64.zip</code> with <a href="https://github.com/MihrimatriX/boyut/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a>.</p>
+  </div>
+  <div class="wrap install">
+    <div>
+      <ol class="steps">
+        <li><h3>Unzip</h3><p>Extract the zip to a folder and run <code>Boyut.exe</code>. If SmartScreen warns you, click “More info”, then “Run anyway”; the app is not signed yet.</p></li>
+        <li><h3>Scan</h3><p>Pick a drive. A fast scan on NTFS asks for administrator rights once. If you decline, Boyut scans folder by folder instead.</p></li>
+        <li><h3>Install, if you like</h3><p><code>kur.ps1</code> in the package copies Boyut to <code>Program Files</code> and adds it to the Start menu. Background monitoring uses the fast scan only when it runs from there.</p></li>
+      </ol>
+    </div>
+    <div class="term">
+      <div class="term-head"><span>PowerShell</span><button type="button" id="copy">Copy</button></div>
+<pre id="cli"><span class="c"># Install to Program Files (in the unzipped folder)</span>
+powershell -ExecutionPolicy Bypass -File kur.ps1
+
+<span class="c"># Build from source (.NET 10 SDK)</span>
+git clone https://github.com/MihrimatriX/boyut
+cd boyut
+./build.ps1 -Run
+
+<span class="c"># Command line tool</span>
+<span class="k">boyut</span> scan C:\ --depth 2
+<span class="k">boyut</span> search C:\ "*.mp4;*.mkv size:>1gb"
+<span class="k">boyut</span> cleanup D:\Projects
+<span class="k">boyut</span> dupes D:\Photos --min-size 5mb
+<span class="k">boyut</span> diff C:\
+<span class="k">boyut</span> refresh C:\</pre>
+    </div>
+  </div>
+</section>
+
+<section id="questions">
+  <div class="wrap faq">
+    <h2>Questions</h2>
+    <div>
+      <details open><summary>Does it send anything about my files?</summary><p>No. The app has no code that connects to the internet: no telemetry, no account, no update check. Scans and settings stay on your computer, in <code>%LOCALAPPDATA%\Boyut</code>.</p></details>
+      <details><summary>Why does it ask for administrator rights?</summary><p>Windows allows raw reading of the file table only to administrators. A separate helper process that only scans gets those rights, not the interface. If you decline, the scan still works, but folder by folder and more slowly.</p></details>
+      <details><summary>Why does SmartScreen warn me?</summary><p>The app is not digitally signed yet. The source is open, GitHub Actions builds the packages, and every release publishes SHA-256 hashes you can compare your download with.</p></details>
+      <details><summary>Can it scan other file systems and network folders?</summary><p>Yes. exFAT drives, USB sticks and network shares are scanned folder by folder. Raw MFT reading and updates from the change journal work only on NTFS.</p></details>
+      <details><summary>How do I remove it?</summary><p>If you run it from the unzipped folder, turn off background monitoring in Settings and delete the folder. If you installed it with <code>kur.ps1</code>, run the same script with <code>-Kaldir</code>. To delete the settings and scan history too, remove <code>%LOCALAPPDATA%\Boyut</code>.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <a class="brand" href="#"><img src="../icon.png" alt="" width="22" height="22">Boyut</a>
+  <span>Written in C# and WinUI 3.</span>
+  <a href="https://github.com/MihrimatriX/boyut">Source code</a>
+  <a href="https://github.com/MihrimatriX/boyut/releases">Releases</a>
+  <a href="https://github.com/MihrimatriX/boyut/issues">Report a bug</a>
+  <a href="https://github.com/MihrimatriX/boyut/blob/main/LICENSE">MIT licence</a>
+</footer>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script src="../site.js"></script>
+</body>
+</html>
