@@ -112,10 +112,16 @@ public sealed partial class ChangesViewModel : ObservableObject
 
     // ---- choosing what to compare -----------------------------------------------------------
 
+    /// <summary>Root of the active scan when the page last looked; a new one replaces the root picked before it.</summary>
+    private string? followedRoot;
+
     public async void Refresh()
     {
         var roots = await Task.Run(() => SettingsStore.History.ListRoots());
-        string? wanted = Session.PendingChangesRoot ?? SelectedRoot ?? Session.Index?.Metadata.RootPath;
+        string? active = Session.Index?.Metadata.RootPath;
+        bool newScan = active is not null && !SameRoot(active, followedRoot);
+        followedRoot = active;
+        string? wanted = Session.PendingChangesRoot ?? (newScan ? active : SelectedRoot ?? active);
         Session.PendingChangesRoot = null;
 
         suppress = true;
