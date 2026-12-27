@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Product>Boyut</Product>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Authors>Boyut</Authors>
     <NeutralLanguage>tr-TR</NeutralLanguage>
     <!-- Lets the Windows-only projects restore and compile on Linux/macOS CI as well. -->

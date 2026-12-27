@@ -51,6 +51,7 @@ dotnet run --project src/Boyut.Cli -- refresh C:\              # değişiklik g�
   - *Bilgi*: boyut, diskte kapladığı, dosya ve alt klasör sayısı, paylar, öznitelikler ve işlemler.
 - **Değişimler**: kronolojik boyut geçmişi grafiği, fark filtresi/arama, sürüklenebilir bölücülü **Fark Haritası** (Diff Treemap) ve CSV dışa aktarma.
 - **Temizlik ve Kopya Dosyalar**: konum bazında seçim, yoksayma listesi, güvenli temizlik filtresi, tek tıkla kopyalanabilir CLI komutları, yapay zeka/IDE/paket yöneticisi/medya önbellek kuralları ve etkileşimli **Kopya dosyalar** sekmesi (koruma stratejisi seçimi, dosya bazında seçim, tüm kopyalar uyarısı).
+- **Dil**: Türkçe ve İngilizce. Windows'un diline uyar; Ayarlar → Görünüm'den değiştirilebilir. Komut satırı aracı Türkçedir.
 - **Durum çubuğu & genel kullanım**: taranan kök, toplam, dosya ve klasör sayısı, tarama motoru ve süresi, sürücüdeki boş alan (doluluk %80'i geçince turuncu, %90'ı geçince kırmızı); her sayfada sürükle-bırak desteği, pencere konumu/boyutu hatırlama ve tek örnek (single-instance) pencere odaklama.
 
 | Kısayol | İşlev |
@@ -79,6 +80,7 @@ src/
     Search/               Sorgu dili, glob → regex, paralel arama
     Analysis/             Dosya türleri, temizlik bilgi tabanı, içerik karşılaştıran kopya bulucu
     Layout/               Squarified treemap
+    Localization/         Metinler ve İngilizce çevirileri
     Persistence/          .boyut snapshot (Brotli), CSV dışa aktarma
     Ipc/                  Yükseltilmiş tarama yardımcısı protokolü
   Boyut.Platform.Windows  Win32: birim okuyucu, MftScanner, Geri Dönüşüm, Gezgin, UAC yardımcısı
@@ -146,7 +148,28 @@ Arayüz duman testi (Windows): uygulamayı başlatır, bir klasörü tarar, büt
 powershell -File tools/ui-smoke.ps1 -Exe (Get-ChildItem src/Boyut.App/bin/x64/Release -Recurse -Filter Boyut.exe)[0].FullName
 ```
 
-GitHub Actions (`.github/workflows/build.yml`) her gönderimde testleri, CLI'ı, x64 ve ARM64 uygulamayı derler ve duman testini çalıştırır.
+GitHub Actions (`.github/workflows/build.yml`) her PR'da ve `main`'e her gönderimde çekirdeği Linux'ta ve Windows'ta test eder, x64 ve ARM64 uygulamayı derler, bir ağ paylaşımını tarar ve duman testini çalıştırır.
+
+## Yerelleştirme
+
+Metinler kodda ve XAML'de Türkçe yazılır; Türkçe metin aynı zamanda anahtardır (gettext gibi). İngilizcesi `src/Boyut.Core/Localization/English.cs` içindedir.
+
+```csharp
+L.T("Klasör")                            // düz metin
+L.F($"{Ui.Count(n)} dosya")              // anahtar: "{0} dosya" → "{0} file|{0} files"
+L.T("Açık##tema")                        // aynı yazılan iki metni ayıran not (Light / On)
+```
+
+```xml
+<TextBlock Text="{services:T Key='Boş alan'}" />
+```
+
+`LocalizationTests` kaynakları tarar: çevirisi eksik, artık kullanılmayan ya da yer tutucusu uyuşmayan bir metin testi düşürür. `.resw` yerine bu yol seçildi, çünkü metinlerin bir kısmı (temizlik kuralları, sorgu hataları) Windows App SDK'yı tanımayan çekirdektedir.
+
+## Paketler ve sürüm çıkarma
+
+- NuGet sürümleri `Directory.Packages.props` içinde tek yerdedir. Bilinen bir güvenlik açığı olan paket (dolaylı olanlar dahil) geri yüklemeyi hatayla durdurur. Güncellemeleri Dependabot haftalık önerir.
+- Yeni sürüm: `Directory.Build.props` içindeki `Version` değerini artırın, sonra `git tag v0.3.0 && git push origin v0.3.0`. `release.yml` x64 ve ARM64 paketlerini derler, SHA-256 özetleriyle birlikte yayımlar.
 
 `Fixtures/ntfs-sample.img.gz` gerçek bir NTFS imajıdır. İçinde hard link, ADS, seyrek dosya, Türkçe adlar, 3000 dosyalık bir klasör ve silinmiş bir kayıt bulunur. İmajı yeniden üretmek için `make-ntfs.sh` betiği kullanılır (Linux, ntfs-3g).
 
@@ -165,5 +188,5 @@ GitHub Actions (`.github/workflows/build.yml`) her gönderimde testleri, CLI'ı,
 - [x] Zamanlanmış taramalar ve eşik uyarıları
 - [x] Farkı treemap'te gösterme
 - [x] Tek örnek: bildirimden açılınca var olan pencereye geçme
-- [ ] Ağ paylaşımları (Pro)
-- [ ] .resw ile İngilizce yerelleştirme
+- [x] Ağ paylaşımları: `\\sunucu\paylaşım` yolları klasör taramasıyla okunur
+- [x] İngilizce arayüz
