@@ -1,19 +1,44 @@
 name: Sürüm
 
-# "git tag v0.3.0 && git push origin v0.3.0" builds the packages and publishes the release.
+# Raising <Version> in Directory.Build.props is the release: once that is on main and has no v… tag yet, the packages
+# are built, tested and published, and the tag is created on that commit.
 # On pull requests that touch the packaging, the packages are built but not published.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['.github/workflows/release.yml', 'Directory.Build.props']
   pull_request:
     paths: ['.github/workflows/release.yml', 'build.ps1', 'tools/kur.ps1', 'Directory.Build.props', 'Directory.Packages.props']
 
 permissions:
   contents: read
 
+# Two pushes in a row must not publish the same version twice.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
 jobs:
+  version:
+    name: Sürüm numarası
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.read.outputs.tag }}
+      new: ${{ steps.read.outputs.new }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: read
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Sürüm okunamadı: '$version'"; exit 1; }
+          tags=$(git ls-remote --tags origin "refs/tags/v$version")
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "new=$([ -z "$tags" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   package:
     name: Paket (${{ matrix.platform }})
+    needs: version
+    if: github.event_name == 'pull_request' || needs.version.outputs.new == 'true'
     runs-on: windows-latest
     strategy:
       matrix:
@@ -24,13 +49,6 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
-
-      - name: Etiket ile sürüm aynı mı
-        if: github.ref_type == 'tag'
-        shell: pwsh
-        run: |
-          $version = ([xml](Get-Content Directory.Build.props)).SelectSingleNode('//Version').InnerText
-          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "Etiket $env:GITHUB_REF_NAME, Directory.Build.props sürümü $version." }
 
       - name: Paketle
         shell: pwsh
@@ -63,8 +81,8 @@ jobs:
 
   publish:
     name: Yayımla
-    if: github.ref_type == 'tag'
-    needs: package
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.new == 'true'
+    needs: [version, package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -78,8 +96,9 @@ jobs:
       - name: Sürümü oluştur
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
           cd dist
           sha256sum *.zip > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" *.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --title "Boyut ${GITHUB_REF_NAME#v}" --generate-notes
+          gh release create "$TAG" *.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Boyut ${TAG#v}" --generate-notes
