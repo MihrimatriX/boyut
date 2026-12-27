@@ -177,7 +177,7 @@ L.T("Açık##tema")                        // aynı yazılan iki metni ayıran n
 ## Paketler ve sürüm çıkarma
 
 - NuGet sürümleri `Directory.Packages.props` içinde tek yerdedir. Bilinen bir güvenlik açığı olan paket (dolaylı olanlar dahil) geri yüklemeyi hatayla durdurur. Güncellemeleri Dependabot haftalık önerir.
-- Yeni sürüm: `Directory.Build.props` içindeki `Version` değerini artırın, sonra `git tag v0.3.0 && git push origin v0.3.0`. `release.yml` x64 ve ARM64 paketlerini derler, SHA-256 özetleriyle birlikte yayımlar.
+- Yeni sürüm: `Directory.Build.props` içindeki `Version` değerini artırın, değişiklik `main`'e birleşince `release.yml` x64 ve ARM64 paketlerini derler, etiketi atar ve SHA-256 özetleriyle birlikte yayımlar. Etiketi olan bir sürüm yeniden yayımlanmaz.
 
 `Fixtures/ntfs-sample.img.gz` gerçek bir NTFS imajıdır. İçinde hard link, ADS, seyrek dosya, Türkçe adlar, 3000 dosyalık bir klasör ve silinmiş bir kayıt bulunur. İmajı yeniden üretmek için `make-ntfs.sh` betiği kullanılır (Linux, ntfs-3g).
 
