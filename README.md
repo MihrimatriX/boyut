@@ -2,7 +2,7 @@
 
 Windows 11 için klasör ve disk analizi. TreeSize / FolderSize / WizTree sınıfında. NTFS'te MFT'yi doğrudan okuduğu için hızlı, Windows 11 (Fluent 2) arayüzüyle modern.
 
-**[Tanıtım sayfası](https://mihrimatrix.github.io/boyut/)** · **[İndir (Windows x64)](https://github.com/MihrimatriX/boyut/releases/latest/download/Boyut-win-x64.zip)**
+**[Tanıtım sayfası](https://mihrimatrix.github.io/boyut/)** · **[English](https://mihrimatrix.github.io/boyut/en/)** · **[İndir (Windows x64)](https://github.com/MihrimatriX/boyut/releases/latest/download/Boyut-win-x64.zip)** · [ARM64](https://github.com/MihrimatriX/boyut/releases/latest/download/Boyut-win-arm64.zip)
 
 ![Boyut: klasör ağacı ve treemap](docs/ekran-agac.png)
 
