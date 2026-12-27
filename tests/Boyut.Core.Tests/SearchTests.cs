@@ -26,7 +26,7 @@ public class SearchTests
         File(videos, "Fragman_ham_4K.mkv", 7L << 30, new DateTime(2025, 11, 3, 0, 0, 0, DateTimeKind.Utc));
         File(videos, "kısa.mov", 200L << 20, new DateTime(2026, 6, 11, 0, 0, 0, DateTimeKind.Utc));
         int dl = Dir(ali, "Downloads");
-        File(dl, "ubuntu-26.04.iso", 6L << 30, new DateTime(2026, 4, 25, 0, 0, 0, DateTimeKind.Utc));
+        File(dl, "ubuntu-26.04.iso", 6L << 30, new DateTime(2026, 4, 25, 12, 0, 0, DateTimeKind.Local).ToUniversalTime()); // queries mean local days
         File(dl, "setup.exe", 300L << 20, new DateTime(2023, 2, 11, 0, 0, 0, DateTimeKind.Utc));
         File(dl, "kapak (1).psd", 1480L << 20, new DateTime(2026, 5, 30, 0, 0, 0, DateTimeKind.Utc));
         int pics = Dir(ali, "Pictures");
