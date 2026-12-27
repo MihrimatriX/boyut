@@ -231,15 +231,31 @@ Shot '09-ayarlar-dil'
 Restart-With 'Şimdi yeniden başlat'
 Shot '10-en-home'
 Find 'What shall we analyze?' | Out-Null
+Write-Bytes "$demo\Videolar\konser.mkv" 40 7 # so that Changes has a difference to show
 Scan-InOpenWindow $demo 'Yeni klasör'
 Find 'Map' | Out-Null
 Shot '11-en-tree'
 foreach ($page in 'Changes', 'Advanced search', 'Cleanup and types', '#SettingsItem') {
     Activate $page
     Start-Sleep -Seconds 1
+    $focusable = @{ 'Changes' = 'Difference map'; 'Advanced search' = 'Search query'; 'Cleanup and types' = 'Clean selected' }[$page]
+    if ($focusable) { try { (Find $focusable 5).SetFocus() } catch { } }
     Shot ('12-en-' + $page.TrimStart('#'))
 }
 Find 'Settings' | Out-Null
+
+# The big folder in English: the pictures of the English web page (docs/en) come from here
+Scan-InOpenWindow $Target 'dotnet' # large on every CI image, so it is near the top of the list
+Shot '14-en-tree-large'
+Activate 'Advanced search'
+(Find 'Search query').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('*.dll;*.exe size:>20mb')
+(Find 'Search query').SetFocus()
+Start-Sleep -Seconds 2
+Shot '14-en-search-results'
+Activate 'Cleanup and types'
+Start-Sleep -Seconds 1
+try { (Find 'Clean selected' 5).SetFocus() } catch { }
+Shot '14-en-cleanup-large'
 
 # CI runs as administrator without UAC prompts; elsewhere someone would have to answer the prompt.
 if ($env:CI) {

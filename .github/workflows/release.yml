@@ -39,10 +39,12 @@ jobs:
     name: Paket (${{ matrix.platform }})
     needs: version
     if: github.event_name == 'pull_request' || needs.version.outputs.new == 'true'
-    runs-on: windows-latest
+    runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
-        platform: [x64, ARM64]
+        include:
+          - { platform: x64, runner: windows-latest }
+          - { platform: ARM64, runner: windows-11-arm }
     steps:
       - uses: actions/checkout@v7
 
@@ -61,10 +63,9 @@ jobs:
 
       # From the zip, as a user would do it; then removed again.
       - name: Kurulum betiği
-        if: matrix.platform == 'x64'
         shell: powershell
         run: |
-          Expand-Archive dist/Boyut-win-x64.zip "$env:RUNNER_TEMP/zip"
+          Expand-Archive "dist/Boyut-win-${{ matrix.platform }}.zip" "$env:RUNNER_TEMP/zip"
           $script = "$env:RUNNER_TEMP/zip/Boyut/kur.ps1"
           $exe = "$env:ProgramFiles\Boyut\Boyut.exe"
           $shortcut = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Boyut.lnk"
