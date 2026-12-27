@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Collections.Concurrent;
 using System.IO.Hashing;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 
 namespace Boyut.Core.Analysis;
@@ -71,7 +72,7 @@ public static class DuplicateFinder
         IProgress<DuplicateProgress>? progress, CancellationToken ct)
     {
         // Pass 1: group by size.
-        progress?.Report(new DuplicateProgress("Boyuta göre gruplanıyor", 0, 0));
+        progress?.Report(new DuplicateProgress(L.T("Boyuta göre gruplanıyor"), 0, 0));
         var bySize = new Dictionary<long, List<int>>();
         const NodeFlags skipFlags = NodeFlags.HardLinkSecondary | NodeFlags.CloudPlaceholder | NodeFlags.ReparsePoint;
         const FileAttributes systemAttrs = FileAttributes.System | FileAttributes.Offline;
@@ -115,7 +116,7 @@ public static class DuplicateFinder
                     g.Add(node);
                 }
                 long n = Interlocked.Increment(ref done);
-                if ((n & 63) == 0) progress?.Report(new DuplicateProgress("Dosya başları karşılaştırılıyor", n, totalFiles));
+                if ((n & 63) == 0) progress?.Report(new DuplicateProgress(L.T("Dosya başları karşılaştırılıyor"), n, totalFiles));
             }
             foreach (var g in groups.Values)
                 if (g.Count > 1) edgeGroups.Add((kv.Key, g.ToArray()));
@@ -146,7 +147,7 @@ public static class DuplicateFinder
                     list.Add(node);
                 }
                 long n = Interlocked.Increment(ref done);
-                progress?.Report(new DuplicateProgress("İçerik karşılaştırılıyor", n, fullTotal));
+                progress?.Report(new DuplicateProgress(L.T("İçerik karşılaştırılıyor"), n, fullTotal));
             }
             foreach (var (hash, nodes) in byHash)
                 if (nodes.Count > 1) result.Add(new DuplicateGroup(group.Size, nodes.ToArray(), hash));

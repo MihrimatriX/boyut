@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 using Microsoft.Win32.SafeHandles;
 
@@ -46,7 +47,7 @@ public static class UsnJournal
     public static UsnChanges? ReadSince(string anyPathOnVolume, UsnCheckpoint since, CancellationToken ct = default)
     {
         using var volume = OpenVolume(anyPathOnVolume);
-        var now = Query(volume) ?? throw new IOException("Bu birimde değişiklik günlüğü (USN) etkin değil.");
+        var now = Query(volume) ?? throw new IOException(L.T("Bu birimde değişiklik günlüğü (USN) etkin değil."));
         if (now.JournalId != since.JournalId) return null;
 
         var parents = new HashSet<ulong>();
@@ -71,8 +72,8 @@ public static class UsnJournal
             {
                 int error = Marshal.GetLastPInvokeError();
                 if (error is ERROR_JOURNAL_ENTRY_DELETED or ERROR_JOURNAL_DELETE_IN_PROGRESS or ERROR_JOURNAL_NOT_ACTIVE) return null;
-                if (error == NativeMethods.ERROR_ACCESS_DENIED) throw new UnauthorizedAccessException("Değişiklik günlüğünü okumak için yönetici izni gerekir.");
-                throw new IOException($"Değişiklik günlüğü okunamadı (hata {error}).");
+                if (error == NativeMethods.ERROR_ACCESS_DENIED) throw new UnauthorizedAccessException(L.T("Değişiklik günlüğünü okumak için yönetici izni gerekir."));
+                throw new IOException(L.F($"Değişiklik günlüğü okunamadı (hata {error})."));
             }
             if (returned <= 8) break;
 
@@ -105,14 +106,14 @@ public static class UsnJournal
     private static SafeFileHandle OpenVolume(string anyPathOnVolume)
     {
         string? root = Path.GetPathRoot(Path.GetFullPath(anyPathOnVolume));
-        if (root is null || root.Length < 2 || root[1] != ':') throw new ArgumentException("Yalnızca sürücü harfli yerel birimler desteklenir.");
+        if (root is null || root.Length < 2 || root[1] != ':') throw new ArgumentException(L.T("Yalnızca sürücü harfli yerel birimler desteklenir."));
         var h = NativeMethods.CreateFile(root[..2] + @"\", NativeMethods.FILE_READ_ATTRIBUTES,
             NativeMethods.FILE_SHARE_READ | NativeMethods.FILE_SHARE_WRITE | NativeMethods.FILE_SHARE_DELETE,
             0, NativeMethods.OPEN_EXISTING, NativeMethods.FILE_FLAG_BACKUP_SEMANTICS, 0);
         if (!h.IsInvalid) return h;
         int error = Marshal.GetLastPInvokeError();
         h.Dispose();
-        throw new IOException($"{root} açılamadı (hata {error}).");
+        throw new IOException(L.F($"{root} açılamadı (hata {error})."));
     }
 
     private static UsnCheckpoint? Query(SafeFileHandle volume)
@@ -122,8 +123,8 @@ public static class UsnJournal
         {
             int error = Marshal.GetLastPInvokeError();
             if (error is ERROR_JOURNAL_NOT_ACTIVE or ERROR_JOURNAL_DELETE_IN_PROGRESS) return null;
-            if (error == NativeMethods.ERROR_ACCESS_DENIED) throw new UnauthorizedAccessException("Değişiklik günlüğü sorgulanamadı (erişim engellendi).");
-            throw new IOException($"Değişiklik günlüğü sorgulanamadı (hata {error}).");
+            if (error == NativeMethods.ERROR_ACCESS_DENIED) throw new UnauthorizedAccessException(L.T("Değişiklik günlüğü sorgulanamadı (erişim engellendi)."));
+            throw new IOException(L.F($"Değişiklik günlüğü sorgulanamadı (hata {error})."));
         }
         // USN_JOURNAL_DATA_V0: UsnJournalID @0, FirstUsn @8, NextUsn @16.
         return new UsnCheckpoint(BinaryPrimitives.ReadUInt64LittleEndian(data), BinaryPrimitives.ReadInt64LittleEndian(data.AsSpan(16)));

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 using Boyut.Core.Search;
 
@@ -27,15 +28,15 @@ public enum CleanupZone
 public sealed class CleanupRule
 {
     public required string Id { get; init; }
-    public required string Title { get; init; }
-    public required string Description { get; init; }
+    public required string Title { get => L.T(field); init; }
+    public required string Description { get => L.T(field); init; }
     /// <summary>What happens after removal, or the right tool to use instead.</summary>
-    public string? Advice { get; init; }
+    public string? Advice { get => field is null ? null : L.T(field); init; }
     /// <summary>Optional shell command the user can copy/run instead of deleting manually (e.g. DISM, docker system prune).</summary>
     public string? Command { get; init; }
     public CleanupSafety Safety { get; init; } = CleanupSafety.Safe;
     public bool RequiresAdmin { get; init; }
-    public string Group { get; init; } = "Genel";
+    public string Group { get => L.T(field); init; } = "Genel";
 
     // --- folder matching ---
     /// <summary>Folder names that trigger the rule (case-insensitive).</summary>

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 using Boyut.Core.Scanning;
 
@@ -31,14 +32,16 @@ public static class NtfsMftReader
         var boot = NtfsBootSector.Parse(bootBytes);
 
         var (runs, mftSize) = ReadMftLayout(volume, boot);
-        long totalRecords = mftSize / boot.FileRecordSize;
-        if (totalRecords <= Ntfs.RootRecord) throw new InvalidDataException("MFT çok küçük.");
-        if (totalRecords > int.MaxValue) throw new InvalidDataException("MFT beklenenden büyük.");
+        // Never more records than the run list covers or the volume could hold: a damaged size must not allocate gigabytes.
+        long covered = runs.Max(r => r.Vcn + r.Length) * boot.ClusterSize;
+        long totalRecords = Math.Min(mftSize, Math.Min(covered, boot.VolumeSize)) / boot.FileRecordSize;
+        if (totalRecords <= Ntfs.RootRecord) throw new InvalidDataException(L.T("MFT çok küçük."));
+        if (totalRecords > int.MaxValue) throw new InvalidDataException(L.T("MFT beklenenden büyük."));
 
         var table = new RecordTable((int)totalRecords, options.IncludeAlternateStreams);
         ReadAllRecords(volume, boot, runs, table, progress, cancellationToken);
 
-        progress?.Report(new ScanProgress(table.RecordsSeen, table.BytesSeen, null, 1, "Ağaç kuruluyor"));
+        progress?.Report(new ScanProgress(table.RecordsSeen, table.BytesSeen, null, 1, L.T("Ağaç kuruluyor")));
         var builder = BuildTree(table, rootPath, options);
 
         var meta = new ScanMetadata
@@ -64,7 +67,7 @@ public static class NtfsMftReader
         var record0 = new byte[rs];
         volume.ReadExactly(boot.MftLcn * boot.ClusterSize, record0);
         if (!IsFileRecord(record0) || !Ntfs.ApplyFixup(record0))
-            throw new InvalidDataException("MFT kaydı 0 okunamadı.");
+            throw new InvalidDataException(L.T("MFT kaydı 0 okunamadı."));
 
         var runs = new List<DataRun>();
         long size = -1;
@@ -85,7 +88,7 @@ public static class NtfsMftReader
                     : attr.Value.ToArray();
             }
         }
-        if (size <= 0 || runs.Count == 0) throw new InvalidDataException("$MFT veri özniteliği bulunamadı.");
+        if (size <= 0 || runs.Count == 0) throw new InvalidDataException(L.T("$MFT veri özniteliği bulunamadı."));
 
         // A heavily fragmented $MFT keeps the rest of its run list in extension records.
         if (attributeList is not null)
@@ -126,6 +129,8 @@ public static class NtfsMftReader
 
     private static byte[] ReadNonResident(IVolumeReader volume, NtfsBootSector boot, List<DataRun> runs, long size)
     {
+        // $ATTRIBUTE_LIST is at most 256 KB on a healthy volume.
+        if (size is < 0 or > 16 << 20) throw new InvalidDataException(L.T("$MFT öznitelik listesi geçersiz."));
         var data = new byte[size];
         long written = 0;
         foreach (var run in runs)
@@ -225,7 +230,7 @@ public static class NtfsMftReader
                 t.BytesSeen += size;
             }
 
-            bool primary = true;
+            bool primary = true, linked = t.Names[first].Next >= 0;
             for (int e = first; e >= 0; e = t.Names[e].Next)
             {
                 ref readonly var name = ref CollectionsMarshal.AsSpan(t.Names)[e];
@@ -233,6 +238,7 @@ public static class NtfsMftReader
                     t.NameChars.AsSpan(name.CharStart, name.Length),
                     size, allocated, t.Modified[r], attrs,
                     primary ? flags : flags | NodeFlags.HardLinkSecondary);
+                if (linked) builder.SetLinkGroup(node, r);
                 pending.Add((node, name.ParentRecord, name.ParentSequence));
                 if (primary) nodeOf[r] = node;
                 primary = false;
@@ -279,7 +285,7 @@ public static class NtfsMftReader
             {
                 int length = (int)BinaryPrimitives.ReadUInt32LittleEndian(Raw[0x10..]);
                 int offset = BinaryPrimitives.ReadUInt16LittleEndian(Raw[0x14..]);
-                return offset + (long)length > Raw.Length ? default : Raw.Slice(offset, length);
+                return length < 0 || offset + (long)length > Raw.Length ? default : Raw.Slice(offset, length);
             }
         }
 

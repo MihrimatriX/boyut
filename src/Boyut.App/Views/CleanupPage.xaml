@@ -20,7 +20,7 @@
             <TextBlock
                 HorizontalAlignment="Center"
                 Style="{StaticResource SubtitleTextBlockStyle}"
-                Text="Önce bir tarama yapın" />
+                Text="{services:T Key='Önce bir tarama yapın'}" />
         </StackPanel>
 
         <ScrollViewer Visibility="{x:Bind ViewModel.Session.HasIndex, Mode=OneWay}">
@@ -31,9 +31,9 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Style="{StaticResource PageTitle}" Text="Temizlik ve türler" />
+                        <TextBlock Style="{StaticResource PageTitle}" Text="{services:T Key='Temizlik ve türler'}" />
                         <TextBlock Style="{StaticResource Secondary}">
-                            <Run Text="Bilinen klasörler ve dosyalar tanındı: " /><Run Text="{x:Bind ViewModel.Session.RootLabel, Mode=OneWay}" />
+                            <Run Text="{services:T Key='Bilinen klasörler ve dosyalar tanındı: '}" /><Run Text="{x:Bind ViewModel.Session.RootLabel, Mode=OneWay}" />
                         </TextBlock>
                     </StackPanel>
                     <SelectorBar
@@ -41,8 +41,8 @@
                         Grid.Column="1"
                         VerticalAlignment="Bottom"
                         SelectionChanged="OnTabChanged">
-                        <SelectorBarItem IsSelected="True" Text="Temizlik önerileri" />
-                        <SelectorBarItem Text="Kopya dosyalar" />
+                        <SelectorBarItem IsSelected="True" Text="{services:T Key='Temizlik önerileri'}" />
+                        <SelectorBarItem Text="{services:T Key='Kopya dosyalar'}" />
                     </SelectorBar>
                 </Grid>
 
@@ -58,11 +58,11 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Style="{StaticResource CardLabel}" Text="Güvenle kazanılabilir" />
+                                <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Güvenle kazanılabilir'}" />
                                 <TextBlock Style="{StaticResource HeroValue}" Text="{x:Bind ViewModel.SafeText, Mode=OneWay}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1">
-                                <TextBlock Style="{StaticResource CardLabel}" Text="Gözden geçirilecek" />
+                                <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Gözden geçirilecek'}" />
                                 <TextBlock
                                     FontSize="28"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -74,7 +74,7 @@
                                 VerticalAlignment="Center"
                                 Spacing="6">
                                 <Grid>
-                                    <TextBlock Style="{StaticResource CardLabel}" Text="Seçili" />
+                                    <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Seçili'}" />
                                     <TextBlock
                                         HorizontalAlignment="Right"
                                         Style="{StaticResource BodyStrongTextBlockStyle}"
@@ -86,7 +86,7 @@
                                     Value="{x:Bind ViewModel.SelectedPercent, Mode=OneWay}" />
                                 <TextBlock
                                     Style="{StaticResource CardLabel}"
-                                    Text="Öğeler Geri Dönüşüm Kutusu'na taşınır; oradan geri alınabilir."
+                                    Text="{services:T Key='Öğeler Geri Dönüşüm Kutusu\'na taşınır; oradan geri alınabilir.'}"
                                     TextWrapping="Wrap" />
                             </StackPanel>
                             <Button
@@ -94,7 +94,7 @@
                                 Padding="20,10"
                                 VerticalAlignment="Center"
                                 Click="OnCleanClick"
-                                Content="Seçilenleri temizle"
+                                Content="{services:T Key='Seçilenleri temizle'}"
                                 IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}"
                                 Style="{StaticResource AccentButtonStyle}" />
                         </Grid>
@@ -120,17 +120,17 @@
                                 </Grid.ColumnDefinitions>
                                 <ComboBox
                                     MinWidth="150"
-                                    AutomationProperties.Name="Güvenlik filtresi"
+                                    AutomationProperties.Name="{services:T Key='Güvenlik filtresi'}"
                                     ItemsSource="{x:Bind ViewModel.SafetyFilters}"
                                     SelectedIndex="{x:Bind ViewModel.SafetyFilterIndex, Mode=TwoWay}" />
                                 <Button
                                     Grid.Column="1"
                                     Command="{x:Bind ViewModel.SelectSafeOnlyCommand}"
-                                    Content="Güvenlileri seç" />
+                                    Content="{services:T Key='Güvenlileri seç'}" />
                                 <Button
                                     Grid.Column="2"
                                     Command="{x:Bind ViewModel.ClearSelectionCommand}"
-                                    Content="Seçimi temizle" />
+                                    Content="{services:T Key='Seçimi temizle'}" />
                                 <HyperlinkButton
                                     Grid.Column="3"
                                     HorizontalAlignment="Right"
@@ -216,10 +216,10 @@
                                                         <Button
                                                             Grid.Column="1"
                                                             Command="{x:Bind CopyCommandCommand}"
-                                                            ToolTipService.ToolTip="Komutu panoya kopyala">
+                                                            ToolTipService.ToolTip="{services:T Key='Komutu panoya kopyala'}">
                                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                                 <FontIcon FontSize="12" Glyph="&#xE8C8;" />
-                                                                <TextBlock Text="Kopyala" />
+                                                                <TextBlock Text="{services:T Key='Kopyala'}" />
                                                             </StackPanel>
                                                         </Button>
                                                     </Grid>
@@ -270,12 +270,12 @@
                                                                     Grid.Column="4"
                                                                     Padding="4,2"
                                                                     Command="{x:Bind InspectCommand}"
-                                                                    Content="İncele" />
+                                                                    Content="{services:T Key='İncele'}" />
                                                                 <HyperlinkButton
                                                                     Grid.Column="5"
                                                                     Padding="4,2"
                                                                     Command="{x:Bind RevealCommand}"
-                                                                    Content="Gezgin" />
+                                                                    Content="{services:T Key='Gezgin'}" />
                                                                 <Button
                                                                     Grid.Column="6"
                                                                     Width="26"
@@ -283,7 +283,7 @@
                                                                     Padding="0"
                                                                     Command="{x:Bind ExcludeCommand}"
                                                                     Style="{StaticResource SubtleButtonStyle}"
-                                                                    ToolTipService.ToolTip="Bu klasörü temizlik önerilerinden yoksay">
+                                                                    ToolTipService.ToolTip="{services:T Key='Bu klasörü temizlik önerilerinden yoksay'}">
                                                                     <FontIcon FontSize="12" Glyph="&#xE711;" />
                                                                 </Button>
                                                             </Grid>
@@ -306,7 +306,7 @@
                             <Border Style="{StaticResource Card}">
                                 <StackPanel Spacing="8">
                                     <Grid>
-                                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Dosya türleri" />
+                                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{services:T Key='Dosya türleri'}" />
                                         <TextBlock
                                             HorizontalAlignment="Right"
                                             Style="{StaticResource CardLabel}"
@@ -325,7 +325,7 @@
                                                     Click="OnQueryRowClick"
                                                     Style="{StaticResource SubtleButtonStyle}"
                                                     Tag="{x:Bind QueryToken}"
-                                                    ToolTipService.ToolTip="Bu türdeki dosyaları Gelişmiş Arama'da göster">
+                                                    ToolTipService.ToolTip="{services:T Key='Bu türdeki dosyaları Gelişmiş Arama\'da göster'}">
                                                     <Grid ColumnSpacing="10" RowSpacing="4">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto" />
@@ -375,7 +375,7 @@
                             <!-- Age (clickable → Search) -->
                             <Border Style="{StaticResource Card}">
                                 <StackPanel Spacing="8">
-                                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Son değişikliğe göre" />
+                                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{services:T Key='Son değişikliğe göre'}" />
                                     <ItemsRepeater ItemsSource="{x:Bind ViewModel.Ages}">
                                         <ItemsRepeater.Layout>
                                             <StackLayout Spacing="2" />
@@ -389,7 +389,7 @@
                                                     Click="OnQueryRowClick"
                                                     Style="{StaticResource SubtleButtonStyle}"
                                                     Tag="{x:Bind QueryToken}"
-                                                    ToolTipService.ToolTip="Bu yaş aralığındaki dosyaları Gelişmiş Arama'da göster">
+                                                    ToolTipService.ToolTip="{services:T Key='Bu yaş aralığındaki dosyaları Gelişmiş Arama\'da göster'}">
                                                     <Grid ColumnSpacing="10">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="105" />
@@ -419,7 +419,7 @@
                                     <TextBlock
                                         Margin="12,0,12,6"
                                         Style="{StaticResource BodyStrongTextBlockStyle}"
-                                        Text="En büyük dosyalar" />
+                                        Text="{services:T Key='En büyük dosyalar'}" />
                                     <ListView
                                         IsItemClickEnabled="True"
                                         ItemClick="OnLargestClick"
@@ -464,7 +464,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Spacing="2">
-                                    <TextBlock Style="{StaticResource SectionHeader}" Text="Kopya dosyalar" />
+                                    <TextBlock Style="{StaticResource SectionHeader}" Text="{services:T Key='Kopya dosyalar'}" />
                                     <TextBlock
                                         Style="{StaticResource CardLabel}"
                                         Text="{x:Bind ViewModel.DuplicateStatus, Mode=OneWay}"
@@ -483,7 +483,7 @@
                                         Visibility="{x:Bind services:Ui.ShowIf(ViewModel.SelectedDuplicatesText), Mode=OneWay}" />
                                     <Button
                                         Click="OnCleanAllDuplicatesClick"
-                                        Content="Seçili tüm kopyaları temizle"
+                                        Content="{services:T Key='Seçili tüm kopyaları temizle'}"
                                         IsEnabled="{x:Bind ViewModel.HasDuplicateSelection, Mode=OneWay}"
                                         Style="{StaticResource AccentButtonStyle}" />
                                 </StackPanel>
@@ -498,16 +498,16 @@
                                 </Grid.ColumnDefinitions>
                                 <ComboBox
                                     MinWidth="170"
-                                    AutomationProperties.Name="En küçük kopya boyutu"
-                                    Header="Minimum boyut"
+                                    AutomationProperties.Name="{services:T Key='En küçük kopya boyutu'}"
+                                    Header="{services:T Key='Minimum boyut'}"
                                     IsEnabled="{x:Bind services:Ui.Not(ViewModel.IsFindingDuplicates), Mode=OneWay}"
                                     ItemsSource="{x:Bind ViewModel.DuplicateSizes}"
                                     SelectedIndex="{x:Bind ViewModel.DuplicateSizeIndex, Mode=TwoWay}" />
                                 <ComboBox
                                     Grid.Column="1"
                                     MinWidth="200"
-                                    AutomationProperties.Name="Koruma stratejisi"
-                                    Header="Otomatik koruma"
+                                    AutomationProperties.Name="{services:T Key='Koruma stratejisi'}"
+                                    Header="{services:T Key='Otomatik koruma'}"
                                     ItemsSource="{x:Bind ViewModel.KeepStrategies}"
                                     SelectedIndex="{x:Bind ViewModel.KeepStrategyIndex, Mode=TwoWay}" />
                                 <Button
@@ -551,7 +551,7 @@
                                                 VerticalAlignment="Center"
                                                 Foreground="{ThemeResource SystemFillColorCautionBrush}"
                                                 Style="{StaticResource CardLabel}"
-                                                Text="Tüm kopyalar seçili!"
+                                                Text="{services:T Key='Tüm kopyalar seçili!'}"
                                                 Visibility="{x:Bind AllSelectedWarning, Mode=OneWay}" />
                                         </Grid>
                                     </Expander.Header>
@@ -600,12 +600,12 @@
                                                             Grid.Column="4"
                                                             Padding="4,2"
                                                             Command="{x:Bind InspectCommand}"
-                                                            Content="İncele" />
+                                                            Content="{services:T Key='İncele'}" />
                                                         <HyperlinkButton
                                                             Grid.Column="5"
                                                             Padding="4,2"
                                                             Command="{x:Bind RevealCommand}"
-                                                            Content="Gezgin" />
+                                                            Content="{services:T Key='Gezgin'}" />
                                                     </Grid>
                                                 </DataTemplate>
                                             </ItemsRepeater.ItemTemplate>

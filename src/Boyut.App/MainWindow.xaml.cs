@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Boyut.App.Services;
 using Boyut.App.Views;
+using Boyut.Core.Localization;
 using Boyut.Core.Persistence;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
@@ -34,6 +35,8 @@ public sealed partial class MainWindow : Window
             if (SettingsStore.Current.Theme == AppTheme.System) ApplyTheme(AppTheme.System);
         };
 
+        // The settings item is created by the control and named in the language of Windows, not of Boyut.
+        Nav.Loaded += (_, _) => { if (Nav.SettingsItem is NavigationViewItem settings) settings.Content = L.T("Ayarlar"); };
         Nav.SelectedItem = Nav.MenuItems[0];
     }
 
@@ -102,7 +105,7 @@ public sealed partial class MainWindow : Window
     {
         var picker = new FolderPicker(AppWindow.Id)
         {
-            CommitButtonText = "Bu klasörü analiz et",
+            CommitButtonText = L.T("Bu klasörü analiz et"),
             SuggestedStartLocation = PickerLocationId.ComputerFolder,
         };
         var result = await picker.PickSingleFolderAsync();
@@ -143,17 +146,17 @@ public sealed partial class MainWindow : Window
 
             (string Key, string Desc)[] rows =
             [
-                ("Ctrl+O", "Klasör seç ve tara"),
-                ("Ctrl+F", "Tarama içinde ara"),
-                ("F5", "Değişiklik günlüğüyle güncelle"),
-                ("Ctrl+1 … Ctrl+5", "Sayfalar arasında geçiş"),
-                ("Alt+← / Alt+→", "Klasör ağacında geri / ileri"),
-                ("Alt+↑ / Geri", "Üst klasöre çık"),
-                ("Ctrl+L", "Adres çubuğunu veya ağaç filtresini odakla"),
-                ("→ / ← / Enter", "Klasörü aç / kapat"),
-                ("Ctrl+C", "Seçili öğelerin yolunu kopyala"),
-                ("Del", "Seçili öğeleri Geri Dönüşüm'e taşı"),
-                ("F1", "Klavye kısayollarını göster"),
+                ("Ctrl+O", L.T("Klasör seç ve tara")),
+                ("Ctrl+F", L.T("Tarama içinde ara")),
+                ("F5", L.T("Değişiklik günlüğüyle güncelle")),
+                ("Ctrl+1 … Ctrl+5", L.T("Sayfalar arasında geçiş")),
+                ("Alt+← / Alt+→", L.T("Klasör ağacında geri / ileri")),
+                (L.T("Alt+↑ / Geri"), L.T("Üst klasöre çık")),
+                ("Ctrl+L", L.T("Adres çubuğunu veya ağaç filtresini odakla")),
+                ("→ / ← / Enter", L.T("Klasörü aç / kapat")),
+                ("Ctrl+C", L.T("Seçili öğelerin yolunu kopyala")),
+                ("Del", L.T("Seçili öğeleri Geri Dönüşüm'e taşı")),
+                ("F1", L.T("Klavye kısayollarını göster")),
             ];
 
             for (int i = 0; i < rows.Length; i++)
@@ -177,9 +180,9 @@ public sealed partial class MainWindow : Window
             var dialog = new ContentDialog
             {
                 XamlRoot = Root,
-                Title = "Klavye kısayolları",
+                Title = L.T("Klavye kısayolları"),
                 Content = new ScrollViewer { MaxHeight = 420, Content = grid },
-                CloseButtonText = "Kapat",
+                CloseButtonText = L.T("Kapat"),
                 DefaultButton = ContentDialogButton.Close,
             };
             await FileActions.Themed(dialog).ShowAsync();
@@ -277,7 +280,7 @@ public sealed partial class MainWindow : Window
     {
         if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
         e.AcceptedOperation = DataPackageOperation.Link;
-        e.DragUIOverride.Caption = "Boyut ile analiz et";
+        e.DragUIOverride.Caption = L.T("Boyut ile analiz et");
         DropOverlay.Visibility = Visibility.Visible;
     }
 

@@ -50,7 +50,7 @@
                 VerticalAlignment="Center"
                 GotFocus="OnGlobalSearchGotFocus"
                 IsEnabled="{x:Bind Session.HasIndex, Mode=OneWay}"
-                PlaceholderText="Bu taramada ara (Ctrl+F): *.mp4 size:&gt;1gb"
+                PlaceholderText="{services:T Key='Bu taramada ara (Ctrl+F): *.mp4 size:&gt;1gb'}"
                 QueryIcon="Find"
                 QuerySubmitted="OnGlobalSearchSubmitted"
                 TextChanged="OnGlobalSearchTextChanged" />
@@ -68,27 +68,27 @@
             PaneDisplayMode="LeftCompact"
             SelectionChanged="OnNavigationSelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="Ana sayfa" Tag="home">
+                <NavigationViewItem Content="{services:T Key='Ana sayfa'}" Tag="home">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE80F;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Klasör ağacı" Tag="tree">
+                <NavigationViewItem Content="{services:T Key='Klasör ağacı'}" Tag="tree">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE8B7;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Değişimler" Tag="changes">
+                <NavigationViewItem Content="{services:T Key='Değişimler'}" Tag="changes">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE81C;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Gelişmiş arama" Tag="search">
+                <NavigationViewItem Content="{services:T Key='Gelişmiş arama'}" Tag="search">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE721;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Temizlik ve türler" Tag="cleanup">
+                <NavigationViewItem Content="{services:T Key='Temizlik ve türler'}" Tag="cleanup">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xEA99;" />
                     </NavigationViewItem.Icon>
@@ -141,7 +141,7 @@
                                 MaxLines="1"
                                 Style="{StaticResource BodyStrongTextBlockStyle}"
                                 TextTrimming="CharacterEllipsis">
-                                <Run Text="Taranıyor: " /><Run Text="{x:Bind Session.ScanTarget, Mode=OneWay}" />
+                                <Run Text="{services:T Key='Taranıyor: '}" /><Run Text="{x:Bind Session.ScanTarget, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock
                                 Grid.Column="1"
@@ -167,7 +167,7 @@
                             Grid.Column="2"
                             VerticalAlignment="Center"
                             Click="OnCancelScan"
-                            Content="İptal" />
+                            Content="{services:T Key='İptal'}" />
                     </Grid>
                 </Border>
 
@@ -249,11 +249,11 @@
                 <TextBlock
                     HorizontalAlignment="Center"
                     Style="{StaticResource SubtitleTextBlockStyle}"
-                    Text="Analiz etmek için bırakın" />
+                    Text="{services:T Key='Analiz etmek için bırakın'}" />
                 <TextBlock
                     HorizontalAlignment="Center"
                     Style="{StaticResource Secondary}"
-                    Text="Klasör, sürücü veya .boyut tarama dosyası" />
+                    Text="{services:T Key='Klasör, sürücü veya .boyut tarama dosyası'}" />
             </StackPanel>
         </Border>
     </Grid>

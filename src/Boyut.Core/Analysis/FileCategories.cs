@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 
 namespace Boyut.Core.Analysis;
@@ -36,18 +37,18 @@ public static class FileCategories
 
     public static string DisplayName(FileCategory category) => category switch
     {
-        FileCategory.Folder => "Klasör",
-        FileCategory.Video => "Video",
-        FileCategory.Audio => "Ses",
-        FileCategory.Image => "Görsel",
-        FileCategory.Document => "Belge",
-        FileCategory.Archive => "Arşiv",
-        FileCategory.DiskImage => "Disk imajı",
-        FileCategory.Code => "Kod",
-        FileCategory.Executable => "Uygulama",
-        FileCategory.GameAsset => "Oyun ve 3D",
-        FileCategory.System => "Sistem ve log",
-        _ => "Diğer",
+        FileCategory.Folder => L.T("Klasör"),
+        FileCategory.Video => L.T("Video"),
+        FileCategory.Audio => L.T("Ses"),
+        FileCategory.Image => L.T("Görsel"),
+        FileCategory.Document => L.T("Belge"),
+        FileCategory.Archive => L.T("Arşiv"),
+        FileCategory.DiskImage => L.T("Disk imajı"),
+        FileCategory.Code => L.T("Kod"),
+        FileCategory.Executable => L.T("Uygulama"),
+        FileCategory.GameAsset => L.T("Oyun ve 3D"),
+        FileCategory.System => L.T("Sistem ve log"),
+        _ => L.T("Diğer"),
     };
 
     /// <summary>Accepts English and Turkish names (with or without Turkish characters).</summary>

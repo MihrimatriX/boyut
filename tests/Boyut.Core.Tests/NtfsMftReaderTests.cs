@@ -11,7 +11,7 @@ namespace Boyut.Core.Tests;
 /// </summary>
 public class NtfsMftReaderTests
 {
-    private static readonly Lazy<byte[]> Image = new(() =>
+    internal static readonly Lazy<byte[]> Image = new(() =>
     {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "ntfs-sample.img.gz");
         using var gz = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);

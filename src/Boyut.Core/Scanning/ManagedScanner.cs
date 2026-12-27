@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Enumeration;
 using System.Runtime.InteropServices;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 
 namespace Boyut.Core.Scanning;
@@ -41,12 +42,13 @@ public sealed class ManagedScanner(IAllocationSizeProvider? allocation = null) :
         int rootNode = builder.AddRoot(root, SafeTicks(rootInfo), (int)rootInfo.Attributes);
 
         var context = new ScanContext(builder, allocation, options, ct);
-        context.Queue.Add(new DirectoryWork(rootNode, root));
+        string realRoot = context.Links?.AddRoot(root) ?? root;
+        context.Queue.Add(new DirectoryWork(rootNode, root, realRoot));
 
         using var timer = progress is null ? null : new Timer(_ =>
             progress.Report(new ScanProgress(
                 Interlocked.Read(ref context.Items), Interlocked.Read(ref context.Bytes),
-                context.CurrentPath, null, "Klasörler okunuyor")),
+                context.CurrentPath, null, L.T("Klasörler okunuyor"))),
             null, 150, 150);
 
         int workers = Math.Max(1, options.MaxDegreeOfParallelism);
@@ -65,7 +67,7 @@ public sealed class ManagedScanner(IAllocationSizeProvider? allocation = null) :
         }
         ct.ThrowIfCancellationRequested();
 
-        progress?.Report(new ScanProgress(context.Items, context.Bytes, null, 1, "İndeks hazırlanıyor"));
+        progress?.Report(new ScanProgress(context.Items, context.Bytes, null, 1, L.T("İndeks hazırlanıyor")));
 
         var meta = new ScanMetadata
         {
@@ -160,11 +162,68 @@ public sealed class ManagedScanner(IAllocationSizeProvider? allocation = null) :
         Interlocked.Add(ref context.Items, entries.Length);
         Interlocked.Add(ref context.Bytes, local.Bytes);
 
-        foreach (var (offset, path) in local.SubDirectories)
-            context.Queue.Add(new DirectoryWork(first + offset, path));
+        foreach (var (offset, path, isLink) in local.SubDirectories)
+        {
+            string? real = path;
+            if (context.Links is { } links)
+            {
+                real = links.Enter(Path.Join(work.RealPath, Path.GetFileName(path.AsSpan())), isLink);
+                if (real is null) continue; // already counted elsewhere: the link stays a leaf
+            }
+            context.Queue.Add(new DirectoryWork(first + offset, path, real));
+        }
     }
 
-    private readonly record struct DirectoryWork(int Node, string Path);
+    /// <param name="RealPath">Where the folder really is; differs from <paramref name="Path"/> below a followed link.</param>
+    private readonly record struct DirectoryWork(int Node, string Path, string RealPath);
+
+    /// <summary>
+    /// "Follow links" without endless loops or double counting: a link is entered only when its target lies outside
+    /// everything already being scanned (the root and the targets of earlier links).
+    /// </summary>
+    private sealed class LinkTracker
+    {
+        private static readonly StringComparison Comparison =
+            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+        private readonly List<string> scanned = [];
+
+        public string AddRoot(string root)
+        {
+            string real = Resolve(root) ?? root;
+            scanned.Add(real);
+            return real;
+        }
+
+        /// <returns>The real path to scan, or null when the folder is covered already.</returns>
+        public string? Enter(string path, bool isLink)
+        {
+            // Other reparse points (cloud folders, volume mount points) have no target: they are their own place.
+            string? target = isLink ? Resolve(path) : null;
+            lock (scanned)
+            {
+                if (target is null) return scanned.Exists(s => s.Equals(path, Comparison)) ? null : path;
+                if (scanned.Exists(s => IsInside(target, s))) return null;
+                scanned.Add(target);
+                return target;
+            }
+        }
+
+        private static bool IsInside(string path, string folder) =>
+            path.StartsWith(folder, Comparison) &&
+            (path.Length == folder.Length || Path.EndsInDirectorySeparator(folder) || path[folder.Length] == Path.DirectorySeparatorChar);
+
+        private static string? Resolve(string path)
+        {
+            try
+            {
+                return Directory.ResolveLinkTarget(path, returnFinalTarget: true) is { } target
+                    ? Path.TrimEndingDirectorySeparator(target.FullName)
+                    : null;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        }
+    }
 
     private sealed class ScanContext
     {
@@ -174,6 +233,7 @@ public sealed class ManagedScanner(IAllocationSizeProvider? allocation = null) :
             Allocation = allocation;
             Options = options;
             Cancellation = ct;
+            Links = options.FollowReparsePoints ? new LinkTracker() : null;
             EnumerationOptions = new EnumerationOptions
             {
                 RecurseSubdirectories = false,
@@ -189,6 +249,7 @@ public sealed class ManagedScanner(IAllocationSizeProvider? allocation = null) :
         public readonly ScanOptions Options;
         public readonly CancellationToken Cancellation;
         public readonly EnumerationOptions EnumerationOptions;
+        public readonly LinkTracker? Links;
         public readonly WorkQueue Queue = new();
         public long Items;
         public long Bytes;
@@ -199,7 +260,7 @@ public sealed class ManagedScanner(IAllocationSizeProvider? allocation = null) :
     private sealed class WorkerState
     {
         public readonly List<PendingEntry> Entries = new(256);
-        public readonly List<(int Offset, string Path)> SubDirectories = new(32);
+        public readonly List<(int Offset, string Path, bool IsLink)> SubDirectories = new(32);
         public char[] Names = new char[8192];
         public int NamesLength;
         public long Bytes;
@@ -295,7 +356,7 @@ public sealed class ManagedScanner(IAllocationSizeProvider? allocation = null) :
             });
 
             if (isDirectory && (!reparse || context.Options.FollowReparsePoints))
-                state.SubDirectories.Add((offset, entry.ToFullPath()));
+                state.SubDirectories.Add((offset, entry.ToFullPath(), reparse));
 
             return 0;
         }

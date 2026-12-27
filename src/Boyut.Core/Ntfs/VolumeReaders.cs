@@ -1,3 +1,5 @@
+using Boyut.Core.Localization;
+
 namespace Boyut.Core.Ntfs;
 
 /// <summary>Raw byte access to an NTFS volume: a device handle (\\.\C:) or an image file.</summary>
@@ -47,14 +49,14 @@ internal static class VolumeReaderExtensions
         long end = (offset + destination.Length + align - 1) / align * align;
         if (start == offset && end == offset + destination.Length)
         {
-            if (reader.Read(offset, destination) < destination.Length) throw new EndOfStreamException("Birim okunamadı.");
+            if (reader.Read(offset, destination) < destination.Length) throw new EndOfStreamException(L.T("Birim okunamadı."));
             return;
         }
 
         var buffer = new byte[end - start];
         int read = reader.Read(start, buffer);
         int skip = (int)(offset - start);
-        if (read < skip + destination.Length) throw new EndOfStreamException("Birim okunamadı.");
+        if (read < skip + destination.Length) throw new EndOfStreamException(L.T("Birim okunamadı."));
         buffer.AsSpan(skip, destination.Length).CopyTo(destination);
     }
 }

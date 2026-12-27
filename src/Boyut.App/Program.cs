@@ -9,6 +9,8 @@ public static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        _ = Services.SettingsStore.Current; // sets the interface language, also for the modes without a window
+
         // "Boyut.exe --scan-helper …" is the elevated MFT scanner started by the UI. No window, no XAML.
         if (ScanHelperHost.IsHelperInvocation(args))
             return ScanHelperHost.RunAsync(args).GetAwaiter().GetResult();

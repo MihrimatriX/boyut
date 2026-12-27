@@ -1,10 +1,14 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Boyut.Core.Localization;
 using Boyut.Core.Persistence;
 
 namespace Boyut.App.Services;
 
 public enum AppTheme { System, Light, Dark }
+
+public enum AppLanguage { System, Turkish, English }
 
 public sealed class SavedSearch
 {
@@ -25,6 +29,7 @@ public sealed class GridLayout
 public sealed class AppSettings
 {
     public AppTheme Theme { get; set; } = AppTheme.System;
+    public AppLanguage Language { get; set; } = AppLanguage.System;
     public bool UseMft { get; set; } = true;
     public bool IncludeHidden { get; set; } = true;
     public bool FollowLinks { get; set; }
@@ -98,30 +103,63 @@ public static class SettingsStore
         }
     }
 
+    /// <summary>Reads the settings and sets the interface language, which the default names below depend on.</summary>
     private static AppSettings Load()
     {
+        AppSettings? settings = null;
         try
         {
             if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize(File.ReadAllText(FilePath), SettingsJsonContext.Default.AppSettings) ?? Defaults();
+                settings = JsonSerializer.Deserialize(File.ReadAllText(FilePath), SettingsJsonContext.Default.AppSettings);
         }
-        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { }
-        return Defaults();
+        catch (JsonException)
+        {
+            // Start with defaults, but keep the file: the next Save would overwrite searches and exclusions for good.
+            try { File.Copy(FilePath, FilePath + ".bozuk", overwrite: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+
+        var language = Resolve(settings?.Language ?? AppLanguage.System);
+        if (settings is not null) TranslateDefaultSearches(settings, language);
+        L.Use(language, CultureInfo.CurrentCulture);
+        return settings ?? Defaults();
+    }
+
+    public static UiLanguage Resolve(AppLanguage language) => language switch
+    {
+        AppLanguage.Turkish => UiLanguage.Turkish,
+        AppLanguage.English => UiLanguage.English,
+        _ => L.ForSystem(CultureInfo.CurrentUICulture),
+    };
+
+    /// <summary>The built-in searches are saved with their names; rename those the user left as they were.</summary>
+    private static void TranslateDefaultSearches(AppSettings settings, UiLanguage language)
+    {
+        L.Use(language == UiLanguage.English ? UiLanguage.Turkish : UiLanguage.English);
+        var before = Defaults().SavedSearches;
+        L.Use(language);
+        var after = Defaults().SavedSearches;
+        foreach (var search in settings.SavedSearches)
+        {
+            int i = before.FindIndex(b => b.Name == search.Name && b.Query == search.Query);
+            if (i >= 0) search.Name = after[i].Name;
+        }
     }
 
     private static AppSettings Defaults() => new()
     {
         SavedSearches =
         [
-            new() { Name = "Büyük videolar", Query = "type:video size:>500mb" },
-            new() { Name = "Disk imajları ve arşivler", Query = "*.iso;*.img;*.vhdx;*.zip;*.7z;*.rar size:>100mb" },
-            new() { Name = "Proje artıkları", Query = "kind:dir node_modules;Library;DerivedDataCache;Intermediate size:>50mb" },
-            new() { Name = "Telefon fotoğrafları", Query = @"^IMG_\d{4}\.(jpg|jpeg|heic)$", Mode = "Regex" },
-            new() { Name = "Kopya olabilecekler", Query = @"(\(\d+\)| - Kopya| - Copy)\.\w+$", Mode = "Regex" },
-            new() { Name = "Bir yıldır dokunulmamış büyükler", Query = "kind:file size:>1gb age:>1y" },
-            new() { Name = "Gizli büyük dosyalar", Query = "attr:hidden kind:file size:>100mb" },
-            new() { Name = "Log ve döküm dosyaları", Query = "*.log;*.dmp;*.etl size:>10mb" },
-            new() { Name = "Boş klasörler", Query = "kind:dir size:empty -in:Windows -in:\"Program Files\"" },
+            new() { Name = L.T("Büyük videolar"), Query = "type:video size:>500mb" },
+            new() { Name = L.T("Disk imajları ve arşivler"), Query = "*.iso;*.img;*.vhdx;*.zip;*.7z;*.rar size:>100mb" },
+            new() { Name = L.T("Proje artıkları"), Query = "kind:dir node_modules;Library;DerivedDataCache;Intermediate size:>50mb" },
+            new() { Name = L.T("Telefon fotoğrafları"), Query = @"^IMG_\d{4}\.(jpg|jpeg|heic)$", Mode = "Regex" },
+            new() { Name = L.T("Kopya olabilecekler"), Query = @"(\(\d+\)| - Kopya| - Copy)\.\w+$", Mode = "Regex" },
+            new() { Name = L.T("Bir yıldır dokunulmamış büyükler"), Query = "kind:file size:>1gb age:>1y" },
+            new() { Name = L.T("Gizli büyük dosyalar"), Query = "attr:hidden kind:file size:>100mb" },
+            new() { Name = L.T("Log ve döküm dosyaları"), Query = "*.log;*.dmp;*.etl size:>10mb" },
+            new() { Name = L.T("Boş klasörler"), Query = "kind:dir size:empty -in:Windows -in:\"Program Files\"" },
         ],
     };
 
@@ -141,8 +179,21 @@ public static class SettingsStore
         try
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, SettingsJsonContext.Default.AppSettings));
+            // Write beside it and swap, so that a crash or full disk cannot leave half a file.
+            string temporary = FilePath + ".tmp";
+            File.WriteAllText(temporary, JsonSerializer.Serialize(Current, SettingsJsonContext.Default.AppSettings));
+            File.Move(temporary, FilePath, overwrite: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    private const long MaxLogBytes = 1 << 20;
+
+    /// <summary>Appends to a log file; at 1 MB it becomes "….eski" and a new one starts.</summary>
+    public static void AppendLog(string file, string text)
+    {
+        Directory.CreateDirectory(Folder);
+        if (File.Exists(file) && new FileInfo(file).Length > MaxLogBytes) File.Move(file, file + ".eski", overwrite: true);
+        File.AppendAllText(file, text);
     }
 }

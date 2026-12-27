@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Boyut.App.Services;
 using Boyut.Core.Analysis;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 using Boyut.Platform.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -34,9 +35,9 @@ public sealed partial class CleanupViewModel : ObservableObject
     public ObservableCollection<ResultRow> LargestFiles { get; } = [];
     public ObservableCollection<DuplicateRow> Duplicates { get; } = [];
 
-    public IReadOnlyList<string> SafetyFilters { get; } = ["Tümü", "Güvenli", "Gözden geçir", "Dokunma"];
-    public IReadOnlyList<string> DuplicateSizes { get; } = ["100 KB'tan büyük", "1 MB'tan büyük", "10 MB'tan büyük", "100 MB'tan büyük", "1 GB'tan büyük"];
-    public IReadOnlyList<string> KeepStrategies { get; } = ["En eski kopyayı koru", "En yeni kopyayı koru", "En kısa yoldakini koru", "En uzun yoldakini koru"];
+    public IReadOnlyList<string> SafetyFilters { get; } = [L.T("Tümü"), L.T("Güvenli"), L.T("Gözden geçir"), L.T("Dokunma")];
+    public IReadOnlyList<string> DuplicateSizes { get; } = [L.T("100 KB'tan büyük"), L.T("1 MB'tan büyük"), L.T("10 MB'tan büyük"), L.T("100 MB'tan büyük"), L.T("1 GB'tan büyük")];
+    public IReadOnlyList<string> KeepStrategies { get; } = [L.T("En eski kopyayı koru"), L.T("En yeni kopyayı koru"), L.T("En kısa yoldakini koru"), L.T("En uzun yoldakini koru")];
 
     [ObservableProperty] public partial int ActiveTab { get; set; }
     [ObservableProperty] public partial int SafetyFilterIndex { get; set; }
@@ -53,7 +54,7 @@ public sealed partial class CleanupViewModel : ObservableObject
     [ObservableProperty] public partial int DuplicateSizeIndex { get; set; } = 1;
     [ObservableProperty] public partial int KeepStrategyIndex { get; set; }
     [ObservableProperty] public partial bool IsFindingDuplicates { get; private set; }
-    [ObservableProperty] public partial string DuplicateStatus { get; private set; } = "İçeriği birebir aynı dosyaları bulur (boyut → baş/son → tam içerik özeti). Bulut dosyaları indirilmez.";
+    [ObservableProperty] public partial string DuplicateStatus { get; private set; } = L.T("İçeriği birebir aynı dosyaları bulur (boyut → baş/son → tam içerik özeti). Bulut dosyaları indirilmez.");
     [ObservableProperty] public partial double DuplicateProgress { get; private set; }
     [ObservableProperty] public partial string SelectedDuplicatesText { get; private set; } = "";
     [ObservableProperty] public partial bool HasDuplicateSelection { get; private set; }
@@ -114,14 +115,14 @@ public sealed partial class CleanupViewModel : ObservableObject
             TotalText = Ui.Size(types.TotalBytes);
             foreach (var c in types.Categories)
                 Categories.Add(new CategoryRow(c.Name, Ui.Size(c.Bytes), c.Bytes * 100.0 / total, Ui.Percent((double)c.Bytes / total),
-                    Ui.Count(c.Files) + " dosya", Ui.CategoryColor(c.Category), "type:" + Ui.CategoryQueryKey(c.Category)));
+                    L.F($"{Ui.Count(c.Files)} dosya"), Ui.CategoryColor(c.Category), "type:" + Ui.CategoryQueryKey(c.Category)));
 
             string[] ageQueries = ["age:<7d", "age:<30d", "age:<182d", "age:<1y", "age:>1y", "age:>3y"];
             long ageMax = Math.Max(1, ages.Max(a => a.Bytes));
             for (int i = 0; i < ages.Count; i++)
             {
                 var a = ages[i];
-                Ages.Add(new AgeRow(a.Label, Ui.Size(a.Bytes), a.Bytes * 100.0 / ageMax, Ui.Count(a.Files) + " dosya",
+                Ages.Add(new AgeRow(a.Label, Ui.Size(a.Bytes), a.Bytes * 100.0 / ageMax, L.F($"{Ui.Count(a.Files)} dosya"),
                     i < ageQueries.Length ? ageQueries[i] : ""));
             }
 
@@ -159,7 +160,7 @@ public sealed partial class CleanupViewModel : ObservableObject
     private void RefreshExclusionsInfo()
     {
         ExclusionsCount = SettingsStore.Current.CleanupExclusions.Count;
-        ExclusionsCaption = ExclusionsCount > 0 ? $"Yoksayılanları sıfırla ({ExclusionsCount})" : "";
+        ExclusionsCaption = ExclusionsCount > 0 ? L.F($"Yoksayılanları sıfırla ({ExclusionsCount})") : "";
         OnPropertyChanged(nameof(HasExclusions));
     }
 
@@ -171,7 +172,7 @@ public sealed partial class CleanupViewModel : ObservableObject
             list.Add(path);
             SettingsStore.Save();
         }
-        Session.Notice = $"Temizlik önerilerinden yoksayıldı: {path}";
+        Session.Notice = L.F($"Temizlik önerilerinden yoksayıldı: {path}");
         Session.NoticeIsError = false;
         _ = AnalyzeAsync();
     }
@@ -226,10 +227,10 @@ public sealed partial class CleanupViewModel : ObservableObject
             var dialog = new ContentDialog
             {
                 XamlRoot = root,
-                Title = "Geri Dönüşüm Kutusu boşaltılsın mı?",
-                Content = $"{bin.Finding.SizeText} kalıcı olarak silinecek. Bu işlem geri alınamaz.",
-                PrimaryButtonText = "Boşalt",
-                CloseButtonText = "Vazgeç",
+                Title = L.T("Geri Dönüşüm Kutusu boşaltılsın mı?"),
+                Content = L.F($"{bin.Finding.SizeText} kalıcı olarak silinecek. Bu işlem geri alınamaz."),
+                PrimaryButtonText = L.T("Boşalt"),
+                CloseButtonText = L.T("Vazgeç"),
                 DefaultButton = ContentDialogButton.Close,
             };
             if (await FileActions.Themed(dialog).ShowAsync() == ContentDialogResult.Primary && Session.Index is { } index)
@@ -296,12 +297,12 @@ public sealed partial class CleanupViewModel : ObservableObject
             RebuildDuplicateRows(index);
             long wasted = groups.Sum(g => g.Wasted);
             DuplicateStatus = groups.Count == 0
-                ? "Kopya bulunamadı."
-                : $"{Ui.Count(groups.Count)} grup · {Ui.Size(wasted)} boşa harcanıyor" + (groups.Count > 200 ? " · en büyük 200 grup gösteriliyor" : "");
+                ? L.T("Kopya bulunamadı.")
+                : L.F($"{Ui.Count(groups.Count)} grup · {Ui.Size(wasted)} boşa harcanıyor") + (groups.Count > 200 ? L.T(" · en büyük 200 grup gösteriliyor") : "");
         }
         catch (OperationCanceledException)
         {
-            DuplicateStatus = "Kopya araması durduruldu.";
+            DuplicateStatus = L.T("Kopya araması durduruldu.");
         }
         finally
         {
@@ -336,7 +337,7 @@ public sealed partial class CleanupViewModel : ObservableObject
             }
         }
         HasDuplicateSelection = count > 0;
-        SelectedDuplicatesText = count > 0 ? $"{Ui.Count(count)} dosya · {Ui.Size(bytes)}" : "";
+        SelectedDuplicatesText = count > 0 ? L.F($"{Ui.Count(count)} dosya · {Ui.Size(bytes)}") : "";
     }
 
     public async Task CleanSelectedDuplicatesAsync(XamlRoot root)
@@ -350,10 +351,10 @@ public sealed partial class CleanupViewModel : ObservableObject
             var warn = new ContentDialog
             {
                 XamlRoot = root,
-                Title = "Bazı gruplarda tüm kopyalar seçili",
-                Content = "En az bir kopya grubunda bütün dosyalar silinmek üzere işaretli. Devam ederseniz o dosyanın hiç kopyası kalmaz (Geri Dönüşüm Kutusu'na taşınır).",
-                PrimaryButtonText = "Yine de devam et",
-                CloseButtonText = "Vazgeç",
+                Title = L.T("Bazı gruplarda tüm kopyalar seçili"),
+                Content = L.T("En az bir kopya grubunda bütün dosyalar silinmek üzere işaretli. Devam ederseniz o dosyanın hiç kopyası kalmaz (Geri Dönüşüm Kutusu'na taşınır)."),
+                PrimaryButtonText = L.T("Yine de devam et"),
+                CloseButtonText = L.T("Vazgeç"),
                 DefaultButton = ContentDialogButton.Close,
             };
             if (await FileActions.Themed(warn).ShowAsync() != ContentDialogResult.Primary) return;
@@ -402,10 +403,10 @@ public sealed partial class FindingRow : ObservableObject
         SizeText = Ui.Size(finding.Bytes);
         Nodes = finding.Nodes;
         Locations = finding.Nodes.Length == 1
-            ? "1 konum"
-            : $"{Ui.Count(finding.Nodes.Length)} konum";
-        FilesText = Ui.Count(finding.Files) + " dosya";
-        AdminText = rule.RequiresAdmin ? "Yönetici izni gerekebilir" : "";
+            ? L.F($"{1} konum")
+            : L.F($"{Ui.Count(finding.Nodes.Length)} konum");
+        FilesText = L.F($"{Ui.Count(finding.Files)} dosya");
+        AdminText = rule.RequiresAdmin ? L.T("Yönetici izni gerekebilir") : "";
 
         bool defaultChecked = rule.Safety == CleanupSafety.Safe && !rule.RequiresAdmin;
         allPaths = finding.Nodes.Select(n => new PathRow(
@@ -421,7 +422,7 @@ public sealed partial class FindingRow : ObservableObject
 
         foreach (var p in allPaths.Take(InitialVisible)) VisiblePaths.Add(p);
         HasMorePaths = allPaths.Count > InitialVisible;
-        ShowAllText = HasMorePaths ? $"Tüm konumları göster ({Ui.Count(allPaths.Count)})" : "";
+        ShowAllText = HasMorePaths ? L.F($"Tüm konumları göster ({Ui.Count(allPaths.Count)})") : "";
         syncing = true;
         IsChecked = defaultChecked;
         syncing = false;
@@ -494,7 +495,7 @@ public sealed partial class FindingRow : ObservableObject
     {
         if (Command.Length == 0) return;
         FileActions.CopyText(Command);
-        owner.Session.Notice = "Komut panoya kopyalandı: " + Command;
+        owner.Session.Notice = L.T("Komut panoya kopyalandı: ") + Command;
         owner.Session.NoticeIsError = false;
     }
 }
@@ -512,7 +513,7 @@ public sealed partial class PathRow : ObservableObject
         Path = path;
         SizeText = size;
         AgeText = ageText;
-        ModifiedTooltip = "Son değişiklik: " + modifiedFull;
+        ModifiedTooltip = L.F($"Son değişiklik: {modifiedFull}");
         CanSelect = canSelect;
         this.parent = parent;
         this.owner = owner;
@@ -569,7 +570,7 @@ public sealed partial class DuplicateRow : ObservableObject
         Keep = ordered[0];
         Extra = ordered[1..];
         Title = index.GetName(Keep);
-        Summary = $"{Ui.Size(group.Size)} × {group.Nodes.Length} · {Ui.Size(group.Wasted)} boşa";
+        Summary = L.F($"{Ui.Size(group.Size)} × {group.Nodes.Length} · {Ui.Size(group.Wasted)} boşa");
         Files = ordered.Select((n, i) => new DuplicateFileRow(
             n,
             index.GetFullPath(n),
@@ -606,8 +607,8 @@ public sealed partial class DuplicateRow : ObservableObject
         HasSelected = selected > 0;
         AllSelectedWarning = selected == Files.Count;
         GroupActionText = selected > 0
-            ? $"Seçili {selected} kopyayı Geri Dönüşüm'e taşı ({Ui.Size(selected * FileSize)})"
-            : "Silinecek kopya seçilmedi";
+            ? L.F($"Seçili {selected} kopyayı Geri Dönüşüm'e taşı ({Ui.Size(selected * FileSize)})")
+            : L.T("Silinecek kopya seçilmedi");
     }
 }
 
@@ -635,7 +636,7 @@ public sealed partial class DuplicateFileRow : ObservableObject
 
     [ObservableProperty] public partial bool IsSelectedForDelete { get; set; }
 
-    public string BadgeText => IsSelectedForDelete ? "Silinecek" : "Korunacak";
+    public string BadgeText => IsSelectedForDelete ? L.T("Silinecek") : L.T("Korunacak");
     public Color BadgeColor => IsSelectedForDelete ? Ui.Hex("#D0613B") : Ui.Hex("#2E9E5B");
 
     partial void OnIsSelectedForDeleteChanged(bool value)

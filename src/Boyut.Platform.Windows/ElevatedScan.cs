@@ -2,6 +2,7 @@ using System.IO.Pipes;
 using System.Runtime.Versioning;
 using System.Text;
 using Boyut.Core.Ipc;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 using Boyut.Core.Persistence;
 using Boyut.Core.Scanning;
@@ -19,7 +20,7 @@ public static class ElevatedScanClient
     public static async Task<FileIndex> ScanAsync(string root, ScanOptions options, IProgress<ScanProgress>? progress,
         CancellationToken cancellationToken, string? executable = null)
     {
-        executable ??= Environment.ProcessPath ?? throw new InvalidOperationException("Uygulama yolu bulunamadı.");
+        executable ??= Environment.ProcessPath ?? throw new InvalidOperationException(L.T("Uygulama yolu bulunamadı."));
         string pipeName = "boyut-scan-" + Guid.NewGuid().ToString("N");
         string output = Path.Combine(Path.GetTempPath(), $"boyut-{Guid.NewGuid():N}{SnapshotSerializer.FileExtension}");
 
@@ -28,7 +29,7 @@ public static class ElevatedScanClient
 
         var args = HelperProtocol.JoinForCommandLine(HelperProtocol.BuildArguments(root, output, pipeName, options));
         using var process = Elevation.StartElevated(executable, args)
-            ?? throw new OperationCanceledException("Yönetici izni verilmedi.");
+            ?? throw new OperationCanceledException(L.T("Yönetici izni verilmedi."));
 
         try
         {
@@ -39,7 +40,7 @@ public static class ElevatedScanClient
             if (await Task.WhenAny(connected, exited).ConfigureAwait(false) != connected)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                throw new IOException("Tarama yardımcısı başlatılamadı.");
+                throw new IOException(L.T("Tarama yardımcısı başlatılamadı."));
             }
             await connected.ConfigureAwait(false);
 
@@ -67,7 +68,7 @@ public static class ElevatedScanClient
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            throw new IOException("Tarama yardımcısı beklenmedik şekilde kapandı.");
+            throw new IOException(L.T("Tarama yardımcısı beklenmedik şekilde kapandı."));
         }
         finally
         {
@@ -134,7 +135,7 @@ public static class ScanHelperHost
         }
         catch (OperationCanceledException)
         {
-            await Send(HelperProtocol.Error("İptal edildi.")).ConfigureAwait(false);
+            await Send(HelperProtocol.Error(L.T("İptal edildi."))).ConfigureAwait(false);
             return 1;
         }
         catch (Exception ex)

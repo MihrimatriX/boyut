@@ -1,5 +1,6 @@
 using System.Globalization;
 using Boyut.Core.Analysis;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 using Boyut.Core.Persistence;
 using Boyut.Platform.Windows;
@@ -63,16 +64,15 @@ public static class FileActions
         int files = targets.Sum(index.FileCount);
         string what = targets.Count == 1
             ? $"“{index.GetName(targets[0])}”"
-            : $"{targets.Count.ToString(CultureInfo.CurrentCulture)} öğe";
+            : L.F($"{Ui.Count(targets.Count)} öğe");
 
         var dialog = new ContentDialog
         {
             XamlRoot = root,
-            Title = "Geri Dönüşüm Kutusu'na taşınsın mı?",
-            Content = $"{what} ({Ui.Size(bytes)}, {Ui.Count(files)} dosya) Geri Dönüşüm Kutusu'na taşınacak. " +
-                      "Gerekirse oradan geri alabilirsiniz. Geri Dönüşüm Kutusu'na sığmayan çok büyük öğeler için Windows ayrıca uyarır.",
-            PrimaryButtonText = "Taşı",
-            CloseButtonText = "Vazgeç",
+            Title = L.T("Geri Dönüşüm Kutusu'na taşınsın mı?"),
+            Content = L.F($"{what} ({Ui.Size(bytes)}, {Ui.Count(files)} dosya) Geri Dönüşüm Kutusu'na taşınacak. Gerekirse oradan geri alabilirsiniz. Geri Dönüşüm Kutusu'na sığmayan çok büyük öğeler için Windows ayrıca uyarır."),
+            PrimaryButtonText = L.T("Taşı"),
+            CloseButtonText = L.T("Vazgeç"),
             DefaultButton = ContentDialogButton.Close,
         };
         if (await Themed(dialog).ShowAsync() != ContentDialogResult.Primary) return false;
@@ -88,8 +88,8 @@ public static class FileActions
         if (!result.Success && gone.Count < targets.Count)
         {
             Session.Notice = result.Aborted
-                ? "İşlem durduruldu; bazı öğeler taşınmadı."
-                : $"Bazı öğeler taşınamadı (kod {result.ErrorCode}). Kullanımda olabilirler ya da yönetici izni gerekebilir.";
+                ? L.T("İşlem durduruldu; bazı öğeler taşınmadı.")
+                : L.F($"Bazı öğeler taşınamadı (kod {result.ErrorCode}). Kullanımda olabilirler ya da yönetici izni gerekebilir.");
             Session.NoticeIsError = !result.Aborted;
         }
         return gone.Count > 0;
@@ -101,7 +101,7 @@ public static class FileActions
         if (string.IsNullOrWhiteSpace(path) || root is null) return false;
         if (!File.Exists(path) && !Directory.Exists(path))
         {
-            Session.Notice = $"Öğe artık diskte bulunmuyor: {path}";
+            Session.Notice = L.F($"Öğe artık diskte bulunmuyor: {path}");
             Session.NoticeIsError = false;
             return false;
         }
@@ -112,10 +112,10 @@ public static class FileActions
         var dialog = new ContentDialog
         {
             XamlRoot = root,
-            Title = "Geri Dönüşüm Kutusu'na taşınsın mı?",
-            Content = $"“{name}” ({Ui.Size(sizeBytes)}) Geri Dönüşüm Kutusu'na taşınacak. Gerekirse oradan geri alabilirsiniz.",
-            PrimaryButtonText = "Taşı",
-            CloseButtonText = "Vazgeç",
+            Title = L.T("Geri Dönüşüm Kutusu'na taşınsın mı?"),
+            Content = L.F($"“{name}” ({Ui.Size(sizeBytes)}) Geri Dönüşüm Kutusu'na taşınacak. Gerekirse oradan geri alabilirsiniz."),
+            PrimaryButtonText = L.T("Taşı"),
+            CloseButtonText = L.T("Vazgeç"),
             DefaultButton = ContentDialogButton.Close,
         };
         if (await Themed(dialog).ShowAsync() != ContentDialogResult.Primary) return false;
@@ -125,14 +125,14 @@ public static class FileActions
         bool gone = !File.Exists(path) && !Directory.Exists(path);
         if (gone)
         {
-            Session.Notice = $"“{name}” ({Ui.Size(sizeBytes)}) Geri Dönüşüm Kutusu'na taşındı.";
+            Session.Notice = L.F($"“{name}” ({Ui.Size(sizeBytes)}) Geri Dönüşüm Kutusu'na taşındı.");
             Session.NoticeIsError = false;
         }
         else if (!result.Success)
         {
             Session.Notice = result.Aborted
-                ? "İşlem durduruldu."
-                : $"Öğe taşınamadı (kod {result.ErrorCode}). Kullanımda olabilir ya da yönetici izni gerekebilir.";
+                ? L.T("İşlem durduruldu.")
+                : L.F($"Öğe taşınamadı (kod {result.ErrorCode}). Kullanımda olabilir ya da yönetici izni gerekebilir.");
             Session.NoticeIsError = !result.Aborted;
         }
         return gone;
@@ -144,14 +144,14 @@ public static class FileActions
         var picker = new FileSavePicker(window.AppWindow.Id)
         {
             SuggestedFileName = $"Boyut - {SafeName(index.GetName(startNode))} - {DateTime.Now:yyyy-MM-dd}",
-            CommitButtonText = "Dışa aktar",
+            CommitButtonText = L.T("Dışa aktar"),
         };
         picker.FileTypeChoices.Add("CSV (Excel)", [".csv"]);
         var result = await picker.PickSaveFileAsync();
         if (result is null) return;
 
         await Task.Run(() => CsvExporter.ExportToFile(result.Path, w =>
-            CsvExporter.ExportTree(index, w, startNode, wholeTree ? int.MaxValue : 1, culture: CultureInfo.GetCultureInfo("tr-TR"))));
+            CsvExporter.ExportTree(index, w, startNode, wholeTree ? int.MaxValue : 1, culture: L.Culture)));
         Session.Notice = $"CSV kaydedildi: {result.Path}";
         Session.NoticeIsError = false;
     }
@@ -159,12 +159,12 @@ public static class FileActions
     public static async Task ExportNodesCsvAsync(IReadOnlyList<int> nodes, string name)
     {
         if (Session.Index is not { } index || App.MainWindow is not { } window || nodes.Count == 0) return;
-        var picker = new FileSavePicker(window.AppWindow.Id) { SuggestedFileName = $"Boyut - {SafeName(name)}", CommitButtonText = "Dışa aktar" };
+        var picker = new FileSavePicker(window.AppWindow.Id) { SuggestedFileName = $"Boyut - {SafeName(name)}", CommitButtonText = L.T("Dışa aktar") };
         picker.FileTypeChoices.Add("CSV (Excel)", [".csv"]);
         var result = await picker.PickSaveFileAsync();
         if (result is null) return;
         await Task.Run(() => CsvExporter.ExportToFile(result.Path, w =>
-            CsvExporter.ExportNodes(index, w, nodes, CultureInfo.GetCultureInfo("tr-TR"))));
+            CsvExporter.ExportNodes(index, w, nodes, L.Culture)));
         Session.Notice = $"CSV kaydedildi: {result.Path}";
         Session.NoticeIsError = false;
     }
@@ -175,14 +175,14 @@ public static class FileActions
         var picker = new FileSavePicker(window.AppWindow.Id)
         {
             SuggestedFileName = $"Boyut - Degisimler - {SafeName(diff.New.Metadata.RootPath)} - {DateTime.Now:yyyy-MM-dd}",
-            CommitButtonText = "Dışa aktar",
+            CommitButtonText = L.T("Dışa aktar"),
         };
         picker.FileTypeChoices.Add("CSV (Excel)", [".csv"]);
         var result = await picker.PickSaveFileAsync();
         if (result is null) return;
         await Task.Run(() => CsvExporter.ExportToFile(result.Path, w =>
-            CsvExporter.ExportDiff(diff, w, maxDepth: 6, filter: filter, culture: CultureInfo.GetCultureInfo("tr-TR"))));
-        Session.Notice = $"Değişim CSV kaydedildi: {result.Path}";
+            CsvExporter.ExportDiff(diff, w, maxDepth: 6, filter: filter, culture: L.Culture)));
+        Session.Notice = L.F($"Değişim CSV kaydedildi: {result.Path}");
         Session.NoticeIsError = false;
     }
 
@@ -192,13 +192,13 @@ public static class FileActions
         var picker = new FileSavePicker(window.AppWindow.Id)
         {
             SuggestedFileName = $"{SafeName(index.GetName(FileIndex.RootNode))} {DateTime.Now:yyyy-MM-dd HHmm}",
-            CommitButtonText = "Kaydet",
+            CommitButtonText = L.T("Kaydet"),
         };
-        picker.FileTypeChoices.Add("Boyut taraması", [SnapshotSerializer.FileExtension]);
+        picker.FileTypeChoices.Add(L.T("Boyut taraması"), [SnapshotSerializer.FileExtension]);
         var result = await picker.PickSaveFileAsync();
         if (result is null) return;
         await Task.Run(() => SnapshotSerializer.Save(index, result.Path));
-        Session.Notice = $"Tarama kaydedildi: {result.Path}";
+        Session.Notice = L.F($"Tarama kaydedildi: {result.Path}");
         Session.NoticeIsError = false;
     }
 
@@ -226,7 +226,7 @@ public static class FileActions
     {
         var invalid = Path.GetInvalidFileNameChars();
         var cleaned = new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim('_', ' ');
-        return cleaned.Length == 0 ? "Tarama" : cleaned;
+        return cleaned.Length == 0 ? L.T("Tarama") : cleaned;
     }
 
     private static void Fail(Exception ex)

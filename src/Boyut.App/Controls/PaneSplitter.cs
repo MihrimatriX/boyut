@@ -1,3 +1,4 @@
+using Boyut.Core.Localization;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -23,7 +24,7 @@ public sealed partial class PaneSplitter : Grid
         ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.SizeWestEast);
         grip = new Border { Style = (Style)Application.Current.Resources["PaneSplitterGrip"], Opacity = 0 };
         Children.Add(grip);
-        ToolTipService.SetToolTip(this, "Sürükle: bölme genişliği · çift tık: varsayılan");
+        ToolTipService.SetToolTip(this, L.T("Sürükle: bölme genişliği · çift tık: varsayılan"));
 
         PointerEntered += (_, _) => grip.Opacity = 1;
         PointerExited += (_, _) => { if (!dragging) grip.Opacity = 0; };

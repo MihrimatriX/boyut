@@ -5,6 +5,7 @@ using System.Security;
 using System.Text;
 using Boyut.Core.Analysis;
 using Boyut.Core.Formatting;
+using Boyut.Core.Localization;
 using Boyut.Core.Persistence;
 using Boyut.Core.Scanning;
 using Boyut.Platform.Windows;
@@ -25,7 +26,7 @@ public static class BackgroundMonitor
     private const string Aumid = "Boyut.App";
     private const string Protocol = "boyut";
 
-    private static string Exe => Environment.ProcessPath ?? throw new InvalidOperationException("Uygulama yolu bulunamadı.");
+    private static string Exe => Environment.ProcessPath ?? throw new InvalidOperationException(L.T("Uygulama yolu bulunamadı."));
     private static string LogFile => Path.Combine(SettingsStore.Folder, "izleme.log");
 
     public static IReadOnlyList<string> Roots(AppSettings s) =>
@@ -58,15 +59,15 @@ public static class BackgroundMonitor
                 SettingsStore.History.Prune(root, DateTime.UtcNow);
 
                 var diff = previous is null ? null : new SnapshotDiff(SnapshotSerializer.Load(previous.File), index);
-                Log($"{root}  {SizeFormatter.Format(index.TotalSize)}  {(diff is null ? "ilk tarama" : (diff.TotalDelta >= 0 ? "+" : "") + SizeFormatter.Format(diff.TotalDelta))}  " +
-                    $"boş {SizeFormatter.Format(index.Metadata.VolumeFreeBytes ?? 0)}  {index.Metadata.Engine}  {SizeFormatter.FormatDuration(index.Metadata.Duration)}");
+                Log($"{root}  {SizeFormatter.Format(index.TotalSize)}  {(diff is null ? L.T("ilk tarama") : (diff.TotalDelta >= 0 ? "+" : "") + SizeFormatter.Format(diff.TotalDelta))}  " +
+                    L.F($"boş {SizeFormatter.Format(index.Metadata.VolumeFreeBytes ?? 0)}  {index.Metadata.Engine}  {SizeFormatter.FormatDuration(index.Metadata.Duration)}"));
 
                 if (SpaceAlerts.Evaluate(index, diff, thresholds) is { } alert) ShowToast(alert, root);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or EndOfStreamException)
             {
                 failures++;
-                Log($"{root}  HATA: {ex.Message}");
+                Log($"{root}  {L.T("HATA")}: {ex.Message}");
             }
         }
         return failures == 0 ? 0 : 1;
@@ -83,11 +84,9 @@ public static class BackgroundMonitor
     {
         try
         {
-            Directory.CreateDirectory(SettingsStore.Folder);
-            // ponytail: grows ~100 bytes per run (≈1 MB/year hourly); trim if it ever matters.
-            File.AppendAllText(LogFile, $"{DateTime.Now:yyyy-MM-dd HH:mm}  {line}{Environment.NewLine}");
+            SettingsStore.AppendLog(LogFile, $"{DateTime.Now:yyyy-MM-dd HH:mm}  {line}{Environment.NewLine}");
         }
-        catch (IOException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     // ---- toast + protocol -------------------------------------------------------------------
@@ -112,11 +111,11 @@ public static class BackgroundMonitor
                 <text>{SecurityElement.Escape(alert.Title)}</text>
                 <text>{SecurityElement.Escape(alert.Message)}</text>
               </binding></visual>
-              <actions><action content="Değişimleri göster" activationType="protocol" arguments="{uri}" /></actions>
+              <actions><action content="{SecurityElement.Escape(L.T("Değişimleri göster"))}" activationType="protocol" arguments="{uri}" /></actions>
             </toast>
             """);
         try { ToastNotificationManager.CreateToastNotifier(Aumid).Show(new ToastNotification(xml)); }
-        catch (Exception ex) { Log("Bildirim gösterilemedi: " + ex.Message); }
+        catch (Exception ex) { Log(L.T("Bildirim gösterilemedi: ") + ex.Message); }
     }
 
     /// <summary>HKCU only: the toast sender identity and the <c>boyut:</c> link that opens the app.</summary>
@@ -142,10 +141,10 @@ public static class BackgroundMonitor
     {
         RegisterShellIntegration();
         if (await CreateTaskAsync(hourly, highest: true))
-            return "Arka plan taraması kuruldu: yönetici izniyle, hızlı MFT taramasıyla çalışacak.";
+            return L.T("Arka plan taraması kuruldu: yönetici izniyle, hızlı MFT taramasıyla çalışacak.");
         if (await CreateTaskAsync(hourly, highest: false))
-            return "Yönetici izni verilmedi; arka plan taraması klasör taramasıyla (daha yavaş) çalışacak.";
-        throw new IOException("Görev Zamanlayıcı'ya kayıt yapılamadı.");
+            return L.T("Yönetici izni verilmedi; arka plan taraması klasör taramasıyla (daha yavaş) çalışacak.");
+        throw new IOException(L.T("Görev Zamanlayıcı'ya kayıt yapılamadı."));
     }
 
     public static async Task DisableAsync()
@@ -169,9 +168,11 @@ public static class BackgroundMonitor
     /// <returns>schtasks exit code; -1 when UAC was declined.</returns>
     private static async Task<int> SchtasksAsync(string args, bool elevated)
     {
+        // Full path: this may run elevated, so nothing else called schtasks.exe may be picked up.
+        string schtasks = Path.Combine(Environment.SystemDirectory, "schtasks.exe");
         using var process = elevated
-            ? Elevation.StartElevated("schtasks.exe", args)
-            : Process.Start(new ProcessStartInfo("schtasks.exe", args)
+            ? Elevation.StartElevated(schtasks, args)
+            : Process.Start(new ProcessStartInfo(schtasks, args)
             {
                 CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
             });

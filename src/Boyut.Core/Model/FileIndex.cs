@@ -30,11 +30,18 @@ public sealed class FileIndex
     internal readonly int[] childCount;
     internal readonly int[] childOrder;
 
+    /// <summary>
+    /// Hard-linked files only: node → group (same number = same file). Known right after an MFT scan and not saved in
+    /// snapshots; lets <see cref="Subtree"/> and <see cref="Without"/> hand the size to another name when the counted one drops out.
+    /// </summary>
+    internal readonly IReadOnlyDictionary<int, int>? linkGroups;
+
     internal FileIndex(
         ScanMetadata metadata, int count,
         int[] parent, int[] nameStart, ushort[] nameLength, char[] names,
         long[] size, long[] allocated, long[] modified, int[] attributes, NodeFlags[] flags,
-        int[] fileCount, int[] childStart, int[] childCount, int[] childOrder)
+        int[] fileCount, int[] childStart, int[] childCount, int[] childOrder,
+        IReadOnlyDictionary<int, int>? linkGroups = null)
     {
         Metadata = metadata;
         Count = count;
@@ -51,6 +58,7 @@ public sealed class FileIndex
         this.childStart = childStart;
         this.childCount = childCount;
         this.childOrder = childOrder;
+        this.linkGroups = linkGroups;
     }
 
     public ScanMetadata Metadata { get; }
@@ -58,7 +66,7 @@ public sealed class FileIndex
     /// <summary>Same nodes, different metadata (e.g. volume info added after the scan). The root path must not change.</summary>
     public FileIndex WithMetadata(ScanMetadata metadata) =>
         new(metadata, Count, parent, nameStart, nameLength, names, size, allocated, modified, attributes, flags,
-            fileCount, childStart, childCount, childOrder);
+            fileCount, childStart, childCount, childOrder, linkGroups);
 
     /// <summary>Number of nodes, root included.</summary>
     public int Count { get; }
@@ -95,7 +103,7 @@ public sealed class FileIndex
     public DateTime? ModifiedUtc(int node)
     {
         long t = modified[node];
-        return t <= 0 ? null : new DateTime(t, DateTimeKind.Utc);
+        return t <= 0 || t > DateTime.MaxValue.Ticks ? null : new DateTime(t, DateTimeKind.Utc);
     }
 
     public FileAttributes Attributes(int node) => (FileAttributes)attributes[node];
@@ -250,6 +258,7 @@ public sealed class FileIndex
         var builder = new FileIndexBuilder(Math.Max(16, Math.Min(Count, 1 << 16)));
         int newRoot = builder.AddRoot(GetFullPath(node), modified[node], attributes[node]);
 
+        var promoted = PromotedLinks(n => IsAncestorOrSelf(node, n));
         var queue = new Queue<(int Old, int New)>();
         queue.Enqueue((node, newRoot));
         while (queue.Count > 0)
@@ -260,7 +269,8 @@ public sealed class FileIndex
                 bool isDir = IsDirectory(child);
                 int added = builder.Add(newNode, NameSpan(child),
                     isDir ? 0 : size[child], isDir ? 0 : allocated[child],
-                    modified[child], attributes[child], flags[child]);
+                    modified[child], attributes[child], FlagsAfter(child, promoted));
+                CopyLinkGroup(child, builder, added);
                 if (isDir) queue.Enqueue((child, added));
             }
         }
@@ -283,6 +293,9 @@ public sealed class FileIndex
         }
         if (!any) return this;
 
+        for (int i = 1; i < Count; i++) skip[i] |= skip[parent[i]];
+        var promoted = PromotedLinks(n => !skip[n]);
+
         var builder = new FileIndexBuilder(Math.Max(16, Count));
         int newRoot = builder.AddRoot(Metadata.RootPath, modified[RootNode], attributes[RootNode]);
         var map = new int[Count];
@@ -290,11 +303,11 @@ public sealed class FileIndex
         // Parent(i) < i: one ascending pass sees every parent before its children.
         for (int i = 1; i < Count; i++)
         {
-            int p = parent[i];
-            if (skip[i] || skip[p] || map[p] < 0) { skip[i] = true; map[i] = -1; continue; }
+            if (skip[i]) continue;
             bool isDir = IsDirectory(i);
-            map[i] = builder.AddUnsynchronized(map[p], NameSpan(i),
-                isDir ? 0 : size[i], isDir ? 0 : allocated[i], modified[i], attributes[i], flags[i]);
+            map[i] = builder.AddUnsynchronized(map[parent[i]], NameSpan(i),
+                isDir ? 0 : size[i], isDir ? 0 : allocated[i], modified[i], attributes[i], FlagsAfter(i, promoted));
+            CopyLinkGroup(i, builder, map[i]);
         }
 
         long freed = TotalAllocated;
@@ -304,6 +317,32 @@ public sealed class FileIndex
         {
             VolumeFreeBytes = Metadata.VolumeFreeBytes is { } free ? free + Math.Max(0, freed) : null,
         });
+    }
+
+    /// <summary>
+    /// Hard-linked files whose counted name is not kept but another one is: that other name must count from now on,
+    /// otherwise the data would vanish from the totals although it still occupies the disk.
+    /// </summary>
+    private HashSet<int>? PromotedLinks(Func<int, bool> kept)
+    {
+        if (linkGroups is null) return null;
+        var counted = new HashSet<int>();
+        var candidate = new Dictionary<int, int>();
+        foreach (var (node, group) in linkGroups)
+        {
+            if (!kept(node)) continue;
+            if ((flags[node] & NodeFlags.HardLinkSecondary) == 0) counted.Add(group);
+            else if (!candidate.TryGetValue(group, out int best) || node < best) candidate[group] = node;
+        }
+        return [.. candidate.Where(c => !counted.Contains(c.Key)).Select(c => c.Value)];
+    }
+
+    private NodeFlags FlagsAfter(int node, HashSet<int>? promoted) =>
+        promoted is not null && promoted.Contains(node) ? flags[node] & ~NodeFlags.HardLinkSecondary : flags[node];
+
+    private void CopyLinkGroup(int node, FileIndexBuilder builder, int added)
+    {
+        if (linkGroups is not null && linkGroups.TryGetValue(node, out int group)) builder.SetLinkGroup(added, group);
     }
 
     private static bool IsSeparator(char c) => c is '\\' or '/';

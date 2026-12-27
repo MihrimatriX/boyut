@@ -1,4 +1,5 @@
 using Boyut.Core.Formatting;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 
 namespace Boyut.Core.Analysis;
@@ -21,11 +22,11 @@ public static class SpaceAlerts
         {
             long? before = diff?.Old.Metadata.VolumeFreeBytes;
             if (before is null || before >= thresholds.MinFreeBytes)
-                return new SpaceAlert($"{root} diskinde yer azaldı", $"Boş alan {SizeFormatter.Format(free)}." + where);
+                return new SpaceAlert(L.F($"{root} diskinde yer azaldı"), L.F($"Boş alan {SizeFormatter.Format(free)}.") + where);
         }
 
         if (diff is not null && thresholds.GrowthBytes > 0 && diff.TotalDelta >= thresholds.GrowthBytes)
-            return new SpaceAlert($"{root} son taramadan beri {SizeFormatter.Format(diff.TotalDelta)} büyüdü", where.TrimStart());
+            return new SpaceAlert(L.F($"{root} son taramadan beri {SizeFormatter.Format(diff.TotalDelta)} büyüdü"), where.TrimStart());
 
         return null;
     }
@@ -35,6 +36,6 @@ public static class SpaceAlerts
         var path = diff.GrowthPath();
         if (path.Count < 2) return "";
         var top = path[^1];
-        return $" En çok: {diff.FullPath(top)} (+{SizeFormatter.Format(diff.Delta(top))})";
+        return L.F($" En çok: {diff.FullPath(top)} (+{SizeFormatter.Format(diff.Delta(top))})");
     }
 }

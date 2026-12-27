@@ -1,4 +1,5 @@
 using Boyut.App.Services;
+using Boyut.Core.Localization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -116,8 +117,8 @@ public sealed partial class TrendChart : Grid
                 Background = isAfter ? afterBrush : isBefore ? beforeBrush : neutral,
             };
 
-            string tag = isAfter ? " (Sonraki)" : isBefore ? " (Önceki)" : "";
-            ToolTipService.SetToolTip(bar, point.Tooltip + tag + "\nKarşılaştırmak için tıklayın");
+            string tag = isAfter ? L.T(" (Sonraki)") : isBefore ? L.T(" (Önceki)") : "";
+            ToolTipService.SetToolTip(bar, point.Tooltip + tag + L.T("\nKarşılaştırmak için tıklayın"));
             AutomationProperties.SetName(bar, point.Tooltip);
             bar.PointerEntered += (_, _) => bar.Opacity = 0.8;
             bar.PointerExited += (_, _) => bar.Opacity = 1;

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Boyut.Core.Localization;
 
 namespace Boyut.Core.Formatting;
 
@@ -7,13 +8,13 @@ public static class SizeFormatter
 {
     private static readonly string[] Units = ["KB", "MB", "GB", "TB", "PB"];
 
-    public static CultureInfo DefaultCulture { get; set; } = CultureInfo.GetCultureInfo("tr-TR");
+    public static CultureInfo DefaultCulture => L.Culture;
 
     public static string Format(long bytes, IFormatProvider? culture = null)
     {
         culture ??= DefaultCulture;
         if (bytes < 0) return "-" + Format(-bytes, culture);
-        if (bytes < 1024) return bytes.ToString("N0", culture) + " bayt";
+        if (bytes < 1024) return bytes.ToString("N0", culture) + L.T(" bayt");
 
         double value = bytes;
         int unit = -1;
@@ -37,9 +38,9 @@ public static class SizeFormatter
 
     public static string FormatDuration(TimeSpan duration)
     {
-        if (duration.TotalSeconds < 1) return $"{duration.TotalMilliseconds:0} ms";
-        if (duration.TotalMinutes < 1) return $"{duration.TotalSeconds:0.#} sn";
-        return $"{(int)duration.TotalMinutes} dk {duration.Seconds} sn";
+        if (duration.TotalSeconds < 1) return L.F($"{duration.TotalMilliseconds:0} ms");
+        if (duration.TotalMinutes < 1) return L.F($"{duration.TotalSeconds:0.#} sn");
+        return L.F($"{(int)duration.TotalMinutes} dk {duration.Seconds} sn");
     }
 
     /// <summary>

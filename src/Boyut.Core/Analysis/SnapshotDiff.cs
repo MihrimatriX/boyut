@@ -1,3 +1,4 @@
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 
 namespace Boyut.Core.Analysis;
@@ -18,7 +19,7 @@ public sealed class SnapshotDiff
     public SnapshotDiff(FileIndex older, FileIndex newer)
     {
         if (!string.Equals(older.Metadata.RootPath.TrimEnd('\\', '/'), newer.Metadata.RootPath.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("İki tarama aynı klasöre ait değil.");
+            throw new ArgumentException(L.T("İki tarama aynı klasöre ait değil."));
         Old = older;
         New = newer;
     }

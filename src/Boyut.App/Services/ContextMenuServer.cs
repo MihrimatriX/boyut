@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
+using Boyut.Core.Localization;
 
 namespace Boyut.App.Services;
 
@@ -66,7 +67,7 @@ internal static partial class ContextMenuServer
     [GeneratedComClass]
     private sealed partial class Command(StrategyBasedComWrappers wrappers) : IExplorerCommand
     {
-        public int GetTitle(nint items, out nint name) { Touch(); name = Marshal.StringToCoTaskMemUni("Boyut ile analiz et"); return 0; }
+        public int GetTitle(nint items, out nint name) { Touch(); name = Marshal.StringToCoTaskMemUni(L.T("Boyut ile analiz et")); return 0; }
         public int GetIcon(nint items, out nint icon) { icon = Marshal.StringToCoTaskMemUni($"{Exe},0"); return 0; }
         public int GetToolTip(nint items, out nint tip) { tip = 0; return E_NOTIMPL; }
         public int GetCanonicalName(out Guid guid) { guid = Clsid; return 0; }

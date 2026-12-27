@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Boyut.Core.Analysis;
 using Boyut.Core.Formatting;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 
 namespace Boyut.Core.Search;
@@ -33,15 +34,15 @@ public sealed record QueryToken(QueryTokenKind Kind, string Value, bool Negated)
 {
     public string KindLabel => Kind switch
     {
-        QueryTokenKind.Pattern => "desen",
-        QueryTokenKind.Size => "boyut",
-        QueryTokenKind.Extension => "uzantı",
-        QueryTokenKind.Modified => "tarih",
-        QueryTokenKind.Age => "yaş",
-        QueryTokenKind.Attribute => "öznitelik",
-        QueryTokenKind.Location => "konum",
-        QueryTokenKind.Type => "tür",
-        QueryTokenKind.Kind => "cins",
+        QueryTokenKind.Pattern => L.T("desen"),
+        QueryTokenKind.Size => L.T("boyut"),
+        QueryTokenKind.Extension => L.T("uzantı"),
+        QueryTokenKind.Modified => L.T("tarih"),
+        QueryTokenKind.Age => L.T("yaş"),
+        QueryTokenKind.Attribute => L.T("öznitelik"),
+        QueryTokenKind.Location => L.T("konum"),
+        QueryTokenKind.Type => L.T("tür"),
+        QueryTokenKind.Kind => L.T("cins"),
         _ => "",
     };
 }
@@ -161,7 +162,7 @@ public sealed class Query
         }
         catch (ArgumentException ex)
         {
-            return new Query(tokens, [], "Geçersiz regex: " + ex.Message, options);
+            return new Query(tokens, [], L.T("Geçersiz regex: ") + ex.Message, options);
         }
 
         // Cheap checks first, path work last.
@@ -227,7 +228,7 @@ public sealed class Query
 
     private static Predicate BuildKeyPredicate(QueryTokenKind kind, string value, DateTime now, QueryOptions options)
     {
-        if (value.Length == 0) throw new QueryException($"'{kind.ToString().ToLowerInvariant()}:' için değer eksik.");
+        if (value.Length == 0) throw new QueryException(L.F($"'{kind.ToString().ToLowerInvariant()}:' için değer eksik."));
         return kind switch
         {
             QueryTokenKind.Size => SizePredicate.Parse(value),
@@ -238,7 +239,7 @@ public sealed class Query
             QueryTokenKind.Location => LocationPredicate.Create(value, options.CaseSensitive),
             QueryTokenKind.Type => TypePredicate.Parse(value),
             QueryTokenKind.Kind => KindPredicate.Parse(value),
-            _ => throw new QueryException("Bilinmeyen anahtar."),
+            _ => throw new QueryException(L.T("Bilinmeyen anahtar.")),
         };
     }
 
@@ -377,7 +378,7 @@ public sealed class Query
         }
 
         private static long ParseSize(string text) =>
-            SizeFormatter.TryParse(text, out long bytes) ? bytes : throw new QueryException($"Boyut anlaşılamadı: '{text}' (ör. 500mb, 1,5gb).");
+            SizeFormatter.TryParse(text, out long bytes) ? bytes : throw new QueryException(L.F($"Boyut anlaşılamadı: '{text}' (ör. 500mb, 1,5gb)."));
     }
 
     private sealed record ExtensionPredicate : Predicate
@@ -390,7 +391,7 @@ public sealed class Query
                 .Select(e => e.TrimStart('*').TrimStart('.'))
                 .Where(e => e.Length > 0)
                 .ToArray();
-            if (extensions.Length == 0) throw new QueryException("Uzantı listesi boş.");
+            if (extensions.Length == 0) throw new QueryException(L.T("Uzantı listesi boş."));
         }
 
         public override bool Test(FileIndex index, int node, ref PathBuffer path)
@@ -451,7 +452,7 @@ public sealed class Query
             int split = 0;
             while (split < text.Length && char.IsAsciiDigit(text[split])) split++;
             if (split == 0 || !int.TryParse(text.AsSpan(0, split), out int n))
-                throw new QueryException($"Süre anlaşılamadı: '{text}' (ör. 30d, 6m, 1y).");
+                throw new QueryException(L.F($"Süre anlaşılamadı: '{text}' (ör. 30d, 6m, 1y)."));
             string unit = FileCategories.Normalize(text.AsSpan(split));
             return unit switch
             {
@@ -460,7 +461,7 @@ public sealed class Query
                 "m" or "a" or "ay" or "month" or "months" => TimeSpan.FromDays(30 * n),
                 "y" or "yil" or "year" or "years" => TimeSpan.FromDays(365 * n),
                 "h" or "sa" or "saat" or "hour" or "hours" => TimeSpan.FromHours(n),
-                _ => throw new QueryException($"Bilinmeyen süre birimi: '{unit}' (d, w, m, y)."),
+                _ => throw new QueryException(L.F($"Bilinmeyen süre birimi: '{unit}' (d, w, m, y).")),
             };
         }
 
@@ -484,7 +485,7 @@ public sealed class Query
                     if (DateTime.TryParseExact(text, "yyyy", inv, DateTimeStyles.None, out start)) end = start.AddYears(1);
                     else if (DateTime.TryParseExact(text, ["yyyy-MM", "MM.yyyy", "yyyy/MM"], inv, DateTimeStyles.None, out start)) end = start.AddMonths(1);
                     else if (DateTime.TryParseExact(text, ["yyyy-MM-dd", "dd.MM.yyyy", "d.M.yyyy", "yyyy/MM/dd"], inv, DateTimeStyles.None, out start)) end = start.AddDays(1);
-                    else throw new QueryException($"Tarih anlaşılamadı: '{text}' (ör. 2025, 2025-03, 14.03.2025, bugün).");
+                    else throw new QueryException(L.F($"Tarih anlaşılamadı: '{text}' (ör. 2025, 2025-03, 14.03.2025, bugün)."));
                     break;
             }
             return (ToUtcTicks(start), ToUtcTicks(end));
@@ -519,7 +520,7 @@ public sealed class Query
                     case "cloud" or "bulut" or "bulutta": flags |= NodeFlags.CloudPlaceholder; break;
                     case "hardlink" or "sabitbaglanti": flags |= NodeFlags.HardLinkSecondary; break;
                     case "denied" or "erisimyok": flags |= NodeFlags.AccessDenied; break;
-                    default: throw new QueryException($"Bilinmeyen öznitelik: '{part}' (hidden, system, readonly, compressed, link, cloud …).");
+                    default: throw new QueryException(L.F($"Bilinmeyen öznitelik: '{part}' (hidden, system, readonly, compressed, link, cloud …)."));
                 }
             }
             return new AttributePredicate(attrs, flags);
@@ -561,7 +562,7 @@ public sealed class Query
             foreach (var part in value.Split([',', '|', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
                 if (!FileCategories.TryParse(part, out var c))
-                    throw new QueryException($"Bilinmeyen tür: '{part}' (video, ses, görsel, belge, arşiv, kod, uygulama …).");
+                    throw new QueryException(L.F($"Bilinmeyen tür: '{part}' (video, ses, görsel, belge, arşiv, kod, uygulama …)."));
                 list.Add(c);
             }
             return new TypePredicate([.. list]);
@@ -576,7 +577,7 @@ public sealed class Query
         {
             "file" or "files" or "dosya" or "f" => new KindPredicate(false),
             "dir" or "dirs" or "folder" or "folders" or "klasor" or "d" => new KindPredicate(true),
-            _ => throw new QueryException($"'kind:' için file veya dir yazın ('{value}' değil)."),
+            _ => throw new QueryException(L.F($"'kind:' için file veya dir yazın ('{value}' değil).")),
         };
     }
 }

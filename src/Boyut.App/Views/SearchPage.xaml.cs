@@ -1,5 +1,6 @@
 using Boyut.App.Services;
 using Boyut.App.ViewModels;
+using Boyut.Core.Localization;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -84,14 +85,14 @@ public sealed partial class SearchPage : Page, IRefreshable
     private async void OnSaveSearchClick(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(ViewModel.QueryText)) return;
-        var name = new TextBox { PlaceholderText = "ör. Eski oyun kayıtları", Text = "" };
+        var name = new TextBox { PlaceholderText = L.T("ör. Eski oyun kayıtları"), Text = "" };
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Aramayı kaydet",
+            Title = L.T("Aramayı kaydet"),
             Content = name,
-            PrimaryButtonText = "Kaydet",
-            CloseButtonText = "Vazgeç",
+            PrimaryButtonText = L.T("Kaydet"),
+            CloseButtonText = L.T("Vazgeç"),
             DefaultButton = ContentDialogButton.Primary,
         };
         if (await FileActions.Themed(dialog).ShowAsync() == ContentDialogResult.Primary) ViewModel.SaveCurrent(name.Text);

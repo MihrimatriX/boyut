@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Boyut.App.Services;
+using Boyut.Core.Localization;
 using Boyut.Core.Persistence;
 using Boyut.Platform.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -89,7 +90,7 @@ public sealed partial class HomeViewModel : ObservableObject
                 foreach (var q in quick) QuickFolders.Add(q);
                 OnPropertyChanged(nameof(HasQuickFolders));
             }
-            HistorySummary = usage.Count > 0 ? $"{Ui.Count(usage.Count)} kayıt · {Ui.Size(usage.Bytes)}" : "";
+            HistorySummary = usage.Count > 0 ? L.F($"{Ui.Count(usage.Count)} kayıt · {Ui.Size(usage.Bytes)}") : "";
             OnPropertyChanged(nameof(HasRecent));
         }
         finally
@@ -104,10 +105,10 @@ public sealed partial class HomeViewModel : ObservableObject
         string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         (string Name, string Path, string Glyph)[] candidates =
         [
-            ("İndirilenler", Path.Combine(userProfile, "Downloads"), "\uE896"),
-            ("Kullanıcı", userProfile, "\uE77B"),
-            ("Belgeler", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "\uE8A5"),
-            ("Masaüstü", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "\uE7F4"),
+            (L.T("İndirilenler"), Path.Combine(userProfile, "Downloads"), "\uE896"),
+            (L.T("Kullanıcı"), userProfile, "\uE77B"),
+            (L.T("Belgeler"), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "\uE8A5"),
+            (L.T("Masaüstü"), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "\uE7F4"),
             ("AppData", Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "\uE713"),
         ];
         var result = new List<QuickFolderItem>();
@@ -127,13 +128,14 @@ public sealed partial class HomeViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ScanPath()
+    private async Task ScanPath()
     {
         string path = PathText.Trim().Trim('"');
         if (path.Length == 2 && path[1] == ':') path += "\\";
-        if (!Directory.Exists(path))
+        // An unreachable server takes seconds to answer: not on the UI thread.
+        if (!await Task.Run(() => Directory.Exists(path)))
         {
-            Session.Notice = $"Klasör bulunamadı: {path}";
+            Session.Notice = L.F($"Klasör bulunamadı: {path}");
             Session.NoticeIsError = true;
             return;
         }
@@ -150,7 +152,7 @@ public sealed partial class HomeViewModel : ObservableObject
     [RelayCommand]
     private void RestartElevated()
     {
-        if (Elevation.RestartElevated()) Microsoft.UI.Xaml.Application.Current.Exit();
+        if (Elevation.RestartElevated(SingleInstance.RestartedArgument)) Microsoft.UI.Xaml.Application.Current.Exit();
     }
 }
 
@@ -178,9 +180,9 @@ public sealed partial class DriveItem : ObservableObject
     public bool HasSnapshot => LatestFile is not null;
     public bool HasChanges { get; init; }
 
-    public string LastScanText { get; init; } = "Henüz taranmadı";
+    public string LastScanText { get; init; } = L.T("Henüz taranmadı");
 
-    public string EngineHint => IsNtfs ? "MFT ile hızlı tarama" : "Klasör taraması";
+    public string EngineHint => IsNtfs ? L.T("MFT ile hızlı tarama") : L.T("Klasör taraması");
 
     [RelayCommand]
     private void Scan() => App.MainWindow?.StartScan(Root);
@@ -207,19 +209,19 @@ public sealed partial class DriveItem : ObservableObject
         {
             label = drive.DriveType switch
             {
-                DriveType.Removable => "USB Sürücü",
-                DriveType.Network => "Ağ sürücüsü",
-                DriveType.CDRom => "DVD sürücüsü",
+                DriveType.Removable => L.T("USB Sürücü"),
+                DriveType.Network => L.T("Ağ sürücüsü"),
+                DriveType.CDRom => L.T("DVD sürücüsü"),
                 DriveType.Ram => "RAM disk",
-                _ => "Yerel Disk",
+                _ => L.T("Yerel Disk"),
             };
         }
         string type = drive.DriveType switch
         {
-            DriveType.Fixed => "Sabit disk",
-            DriveType.Removable => "Çıkarılabilir",
-            DriveType.Network => "Ağ",
-            DriveType.CDRom => "Optik",
+            DriveType.Fixed => L.T("Sabit disk"),
+            DriveType.Removable => L.T("Çıkarılabilir"),
+            DriveType.Network => L.T("Ağ"),
+            DriveType.CDRom => L.T("Optik"),
             _ => drive.DriveType.ToString(),
         };
         long total = drive.TotalSize, free = drive.AvailableFreeSpace, used = total - drive.TotalFreeSpace;
@@ -236,12 +238,12 @@ public sealed partial class DriveItem : ObservableObject
                 _ => "",
             },
             UsedPercent = total > 0 ? used * 100.0 / total : 0,
-            UsedText = $"{Ui.Size(used)} kullanılıyor",
-            FreeText = $"{Ui.Size(free)} boş / {Ui.Size(total)}",
+            UsedText = L.F($"{Ui.Size(used)} kullanılıyor"),
+            FreeText = L.F($"{Ui.Size(free)} boş / {Ui.Size(total)}"),
             IsNtfs = string.Equals(drive.DriveFormat, "NTFS", StringComparison.OrdinalIgnoreCase),
             LatestFile = latest?.File,
             HasChanges = scanCount >= 2,
-            LastScanText = latest is { } entry ? "Son tarama: " + Ui.Relative(entry.ScannedAtUtc) : "Henüz taranmadı",
+            LastScanText = latest is { } entry ? L.F($"Son tarama: {Ui.Relative(entry.ScannedAtUtc)}") : L.T("Henüz taranmadı"),
         };
     }
 }
@@ -251,8 +253,8 @@ public sealed partial class RecentItem(HistoryEntry latest, int scanCount, HomeV
     public string Path => latest.RootPath;
     public string When => Ui.Relative(latest.ScannedAtUtc) + $" · {latest.Header.Metadata.Duration.TotalSeconds:0.#} sn";
     public string SizeText => Ui.Size(latest.Header.TotalSize);
-    public string FilesText => Ui.Count(latest.Header.TotalFiles) + " dosya";
-    public string EngineText => latest.Header.Metadata.Engine == "mft" ? "MFT" : "Klasör";
+    public string FilesText => L.F($"{Ui.Count(latest.Header.TotalFiles)} dosya");
+    public string EngineText => latest.Header.Metadata.Engine == "mft" ? "MFT" : L.T("Klasör");
     public bool HasChanges => scanCount >= 2;
 
     [RelayCommand]
