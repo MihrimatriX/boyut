@@ -24,7 +24,7 @@
             <InfoBar
                 Title="{services:T Key='NTFS sürücülerde hızlı tarama'}"
                 IsOpen="{x:Bind ViewModel.ShowAdminTip, Mode=TwoWay}"
-                Message="{services:T Key='Boyut, NTFS sürücüleri doğrudan MFT üzerinden okur; bu birkaç saniye sürer ama yönetici izni ister. Tarama başlarken Windows izin soracak. Uygulamanın kendisi yönetici olarak çalışmaz, böylece Gezgin\'den sürükle-bırak çalışmaya devam eder.'}"
+                Message="{services:T Key='Boyut, NTFS sürücüleri doğrudan MFT üzerinden okur; bu birkaç saniye sürer ama yönetici izni ister. Tarama başlarken Windows izin soracak. Uygulamanın kendisi yönetici olarak çalışmaz, böylece Gezgin’den sürükle-bırak çalışmaya devam eder.'}"
                 Severity="Informational" />
 
             <Grid ColumnSpacing="16" RowSpacing="16">
@@ -97,7 +97,7 @@
                                 x:Name="PathBox"
                                 IsSpellCheckEnabled="False"
                                 KeyDown="OnPathKeyDown"
-                                PlaceholderText="{services:T Key='ör. D:\\Projeler'}"
+                                PlaceholderText="{x:Bind services:Ui.PathExample}"
                                 Text="{x:Bind ViewModel.PathText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <Button
                                 Grid.Column="1"

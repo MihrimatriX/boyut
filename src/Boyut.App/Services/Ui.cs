@@ -21,6 +21,8 @@ public static class Ui
 
     /// <summary>Growth is what the user is hunting for: warm for more, green for less.</summary>
     public static Color DeltaColor(long delta) => delta > 0 ? Hex("#D0613B") : delta < 0 ? Hex("#2E9E5B") : Hex("#8A8A8A");
+    public static string PathExample => L.T(@"ör. D:\Projeler");
+
     public static string Percent(double fraction) => SizeFormatter.FormatPercent(fraction, Culture);
     public static string Date(DateTime? utc) => utc is { } d ? d.ToLocalTime().ToString(IsTurkish ? "dd.MM.yyyy HH:mm" : "g", Culture) : "—";
     public static string ShortDate(DateTime? utc) => utc is { } d ? d.ToLocalTime().ToString(IsTurkish ? "dd.MM.yyyy" : "d", Culture) : "—";

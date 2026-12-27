@@ -50,9 +50,9 @@
                     <TextBlock x:Name="EngineStatus" TextWrapping="Wrap" />
                     <TextBlock
                         Style="{StaticResource Secondary}"
-                        Text="{services:T Key='NTFS sürücülerde Boyut, Master File Table\'ı (MFT) doğrudan okur: milyonlarca dosya birkaç saniyede listelenir, sabit bağlantılar bir kez sayılır, sıkıştırılmış ve seyrek dosyaların diskte kapladığı gerçek alan görülür. Bunun için tarama sırasında yönetici izni istenir; arayüz yönetici olarak çalışmaz. Ağ sürücüleri, exFAT/FAT32 ve izin verilmediği durumlarda klasör taraması kullanılır.'}"
+                        Text="{services:T Key='NTFS sürücülerde Boyut, Master File Table’ı (MFT) doğrudan okur: milyonlarca dosya birkaç saniyede listelenir, sabit bağlantılar bir kez sayılır, sıkıştırılmış ve seyrek dosyaların diskte kapladığı gerçek alan görülür. Bunun için tarama sırasında yönetici izni istenir; arayüz yönetici olarak çalışmaz. Ağ sürücüleri, exFAT/FAT32 ve izin verilmediği durumlarda klasör taraması kullanılır.'}"
                         TextWrapping="Wrap" />
-                    <Button Click="OnRestartElevated" Content="{services:T Key='Boyut\'u yönetici olarak yeniden başlat'}" />
+                    <Button Click="OnRestartElevated" Content="{services:T Key='Boyut’u yönetici olarak yeniden başlat'}" />
                 </StackPanel>
             </Border>
 

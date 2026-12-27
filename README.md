@@ -161,7 +161,7 @@ L.T("Açık##tema")                        // aynı yazılan iki metni ayıran n
 ```
 
 ```xml
-<TextBlock Text="{services:T Key='Boş alan'}" />
+<TextBlock Text="{services:T Key='Gezgin’de göster'}" />   <!-- burada kesme işareti ’ ile yazılır -->
 ```
 
 `LocalizationTests` kaynakları tarar: çevirisi eksik, artık kullanılmayan ya da yer tutucusu uyuşmayan bir metin testi düşürür. `.resw` yerine bu yol seçildi, çünkü metinlerin bir kısmı (temizlik kuralları, sorgu hataları) Windows App SDK'yı tanımayan çekirdektedir.

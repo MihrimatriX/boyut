@@ -322,7 +322,7 @@
                             <AppBarButton
                                 Click="OnRevealClick"
                                 IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}"
-                                Label="{services:T Key='Gezgin\'de göster'}">
+                                Label="{services:T Key='Gezgin’de göster'}">
                                 <AppBarButton.Icon>
                                     <FontIcon Glyph="&#xE838;" />
                                 </AppBarButton.Icon>
@@ -338,7 +338,7 @@
                             <AppBarButton
                                 Click="OnRecycleClick"
                                 IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}"
-                                Label="{services:T Key='Geri Dönüşüm\'e taşı'}">
+                                Label="{services:T Key='Geri Dönüşüm’e taşı'}">
                                 <AppBarButton.Icon>
                                     <FontIcon Glyph="&#xE74D;" />
                                 </AppBarButton.Icon>
@@ -386,7 +386,7 @@
                                                     <FontIcon Glyph="&#xE8B7;" />
                                                 </MenuFlyoutItem.Icon>
                                             </MenuFlyoutItem>
-                                            <MenuFlyoutItem Click="OnRevealClick" Text="{services:T Key='Gezgin\'de göster'}">
+                                            <MenuFlyoutItem Click="OnRevealClick" Text="{services:T Key='Gezgin’de göster'}">
                                                 <MenuFlyoutItem.Icon>
                                                     <FontIcon Glyph="&#xE838;" />
                                                 </MenuFlyoutItem.Icon>
@@ -413,7 +413,7 @@
                                             <MenuFlyoutItem
                                                 Click="OnRecycleClick"
                                                 KeyboardAcceleratorTextOverride="Del"
-                                                Text="{services:T Key='Geri Dönüşüm\'e taşı'}">
+                                                Text="{services:T Key='Geri Dönüşüm’e taşı'}">
                                                 <MenuFlyoutItem.Icon>
                                                     <FontIcon Glyph="&#xE74D;" />
                                                 </MenuFlyoutItem.Icon>

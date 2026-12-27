@@ -265,7 +265,7 @@
                                                     <FontIcon Glyph="&#xE8B7;" />
                                                 </MenuFlyoutItem.Icon>
                                             </MenuFlyoutItem>
-                                            <MenuFlyoutItem Click="OnRevealInExplorerClick" Text="{services:T Key='Gezgin\'de göster'}">
+                                            <MenuFlyoutItem Click="OnRevealInExplorerClick" Text="{services:T Key='Gezgin’de göster'}">
                                                 <MenuFlyoutItem.Icon>
                                                     <FontIcon Glyph="&#xE838;" />
                                                 </MenuFlyoutItem.Icon>
@@ -281,7 +281,7 @@
                                                 </MenuFlyoutItem.Icon>
                                             </MenuFlyoutItem>
                                             <MenuFlyoutSeparator />
-                                            <MenuFlyoutItem Click="OnRecycleClick" Text="{services:T Key='Geri Dönüşüm\'e taşı'}">
+                                            <MenuFlyoutItem Click="OnRecycleClick" Text="{services:T Key='Geri Dönüşüm’e taşı'}">
                                                 <MenuFlyoutItem.Icon>
                                                     <FontIcon Glyph="&#xE74D;" />
                                                 </MenuFlyoutItem.Icon>

@@ -124,7 +124,7 @@
                             IsSpellCheckEnabled="False"
                             KeyDown="OnPathEditKeyDown"
                             LostFocus="OnPathEditLostFocus"
-                            PlaceholderText="{services:T Key='Klasör yolu yazın ve Enter\'a basın…'}"
+                            PlaceholderText="{services:T Key='Klasör yolu yazın ve Enter’a basın…'}"
                             Visibility="Collapsed" />
                         <Button
                             x:Name="EditPathButton"
@@ -322,7 +322,7 @@
                                         Opacity="{x:Bind Opacity}">
                                         <Grid.ContextFlyout>
                                             <MenuFlyout Opening="OnRowMenuOpening">
-                                                <MenuFlyoutItem Click="OnRevealClick" Text="{services:T Key='Gezgin\'de göster'}">
+                                                <MenuFlyoutItem Click="OnRevealClick" Text="{services:T Key='Gezgin’de göster'}">
                                                     <MenuFlyoutItem.Icon>
                                                         <FontIcon Glyph="&#xE838;" />
                                                     </MenuFlyoutItem.Icon>
@@ -359,7 +359,7 @@
                                                 <MenuFlyoutItem
                                                     Click="OnRecycleClick"
                                                     KeyboardAcceleratorTextOverride="Del"
-                                                    Text="{services:T Key='Geri Dönüşüm\'e taşı'}">
+                                                    Text="{services:T Key='Geri Dönüşüm’e taşı'}">
                                                     <MenuFlyoutItem.Icon>
                                                         <FontIcon Glyph="&#xE74D;" />
                                                     </MenuFlyoutItem.Icon>
@@ -468,7 +468,7 @@
                             <Button
                                 Grid.Column="2"
                                 Click="OnRecycleMultiClick"
-                                Content="{services:T Key='Geri Dönüşüm\'e taşı'}" />
+                                Content="{services:T Key='Geri Dönüşüm’e taşı'}" />
                             <Button
                                 Grid.Column="3"
                                 Click="OnClearSelectionClick"
@@ -731,7 +731,7 @@
                                                     Click="OnTypeRowClick"
                                                     Style="{StaticResource SubtleButtonStyle}"
                                                     Tag="{x:Bind QueryToken}"
-                                                    ToolTipService.ToolTip="{services:T Key='Bu türdeki dosyaları Gelişmiş Arama\'da göster'}">
+                                                    ToolTipService.ToolTip="{services:T Key='Bu türdeki dosyaları Gelişmiş Arama’da göster'}">
                                                     <Grid ColumnSpacing="10" RowSpacing="4">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto" />
@@ -794,7 +794,7 @@
                                                     IsEnabled="{x:Bind services:Ui.HasText(QueryToken)}"
                                                     Style="{StaticResource SubtleButtonStyle}"
                                                     Tag="{x:Bind QueryToken}"
-                                                    ToolTipService.ToolTip="{services:T Key='Bu uzantıdaki dosyaları Gelişmiş Arama\'da göster'}">
+                                                    ToolTipService.ToolTip="{services:T Key='Bu uzantıdaki dosyaları Gelişmiş Arama’da göster'}">
                                                     <Grid ColumnSpacing="10">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="72" />
@@ -857,7 +857,7 @@
                                                                 <FontIcon Glyph="&#xE8B7;" />
                                                             </MenuFlyoutItem.Icon>
                                                         </MenuFlyoutItem>
-                                                        <MenuFlyoutItem Click="OnLargestRevealClick" Text="{services:T Key='Gezgin\'de göster'}">
+                                                        <MenuFlyoutItem Click="OnLargestRevealClick" Text="{services:T Key='Gezgin’de göster'}">
                                                             <MenuFlyoutItem.Icon>
                                                                 <FontIcon Glyph="&#xE838;" />
                                                             </MenuFlyoutItem.Icon>
@@ -868,7 +868,7 @@
                                                             </MenuFlyoutItem.Icon>
                                                         </MenuFlyoutItem>
                                                         <MenuFlyoutSeparator />
-                                                        <MenuFlyoutItem Click="OnLargestRecycleClick" Text="{services:T Key='Geri Dönüşüm\'e taşı'}">
+                                                        <MenuFlyoutItem Click="OnLargestRecycleClick" Text="{services:T Key='Geri Dönüşüm’e taşı'}">
                                                             <MenuFlyoutItem.Icon>
                                                                 <FontIcon Glyph="&#xE74D;" />
                                                             </MenuFlyoutItem.Icon>
@@ -986,7 +986,7 @@
                                             Style="{StaticResource SubtleButtonStyle}">
                                             <StackPanel Orientation="Horizontal" Spacing="12">
                                                 <FontIcon FontSize="14" Glyph="&#xE838;" />
-                                                <TextBlock Text="{services:T Key='Gezgin\'de göster'}" />
+                                                <TextBlock Text="{services:T Key='Gezgin’de göster'}" />
                                             </StackPanel>
                                         </Button>
                                         <Button
@@ -1040,7 +1040,7 @@
                                                     FontSize="14"
                                                     Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                                                     Glyph="&#xE74D;" />
-                                                <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{services:T Key='Geri Dönüşüm\'e taşı (Del)'}" />
+                                                <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{services:T Key='Geri Dönüşüm’e taşı (Del)'}" />
                                             </StackPanel>
                                         </Button>
                                     </StackPanel>

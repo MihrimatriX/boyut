@@ -102,13 +102,16 @@ public sealed partial class LocalizationTests
                     var argument = call.ArgumentList.Arguments[0].Expression;
                     if (Text(argument) is { } key) keys.TryAdd(key, name);
                     // The rule table is localized by its properties, the markup extension by its key.
-                    else Assert.True(argument.ToString() is "field" or "Key", $"{name}: L.T/L.F needs a constant text: {call}");
+                    else Assert.True(argument.ToString() is "field" or "Key.Replace('’', '\\'')", $"{name}: L.T/L.F needs a constant text: {call}");
                 }
             }
             else if (file.EndsWith(".xaml", StringComparison.Ordinal))
             {
                 foreach (Match m in XamlKeyPattern().Matches(File.ReadAllText(file)))
-                    keys.TryAdd(WebUtility.HtmlDecode(m.Groups[1].Value).Replace("\\'", "'").Replace("\\\\", "\\"), name);
+                {
+                    Assert.False(m.Groups[1].Value.Contains('\\'), $"{name}: the XAML compiler rejects backslashes here (write ’ for '): {m.Value}");
+                    keys.TryAdd(WebUtility.HtmlDecode(m.Groups[1].Value).Replace('’', '\''), name);
+                }
             }
         }
 
@@ -155,6 +158,6 @@ public sealed partial class LocalizationTests
     [GeneratedRegex(@"\{\d+[^}]*\}")]
     private static partial Regex PlaceholderPattern();
 
-    [GeneratedRegex(@"\{services:T Key='((?:[^'\\]|\\.)*)'\}")]
+    [GeneratedRegex(@"\{services:T Key='([^']*)'\}")]
     private static partial Regex XamlKeyPattern();
 }
