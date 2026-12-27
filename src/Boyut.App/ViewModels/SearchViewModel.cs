@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Boyut.App.Controls;
 using Boyut.App.Services;
 using Boyut.Core.Analysis;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 using Boyut.Core.Persistence;
 using Boyut.Core.Search;
@@ -45,24 +46,24 @@ public sealed partial class SearchViewModel : ObservableObject
 
     public IReadOnlyList<SyntaxHint> Syntax { get; } =
     [
-        new("*.mp4;*.mkv", "Noktalı virgül = veya. Joker * ve ? ad içinde çalışır."),
-        new(@"**\node_modules", "** her derinlikte; ayraç içeren desenler tam yolda eşleşir."),
-        new("IMG_[0-9]???.*", "[abc], [0-9], [!x] karakter sınıfları."),
-        new("size:>1gb", "Boyut: >, <, >=, aralık 10mb..500mb, boş: size:empty"),
-        new("ext:psd,tif", "Uzantılardan biri (virgülle)."),
-        new("type:video,görsel", "Tür: video, ses, görsel, belge, arşiv, kod, uygulama, sistem"),
-        new("modified:2025", "Tarih: 2025, 2025-03, 14.03.2025, bugün, bu hafta, <2024, 2024..2025"),
-        new("age:>90d", "Yaş: >90d daha eski, <1w daha yeni (d, w, m, y)."),
-        new("attr:hidden", "Öznitelik: hidden, system, readonly, compressed, link, cloud, hardlink"),
-        new("in:Downloads", "Yolunda bu geçenler; joker de olur: in:\"*\\Steam\\*\""),
-        new("kind:dir", "Yalnızca klasörler (kind:file yalnızca dosyalar)."),
-        new("-*.log", "Başına - koyunca hariç tutar: -in:Windows, -attr:system"),
+        new("*.mp4;*.mkv", L.T("Noktalı virgül = veya. Joker * ve ? ad içinde çalışır.")),
+        new(@"**\node_modules", L.T("** her derinlikte; ayraç içeren desenler tam yolda eşleşir.")),
+        new("IMG_[0-9]???.*", L.T("[abc], [0-9], [!x] karakter sınıfları.")),
+        new("size:>1gb", L.T("Boyut: >, <, >=, aralık 10mb..500mb, boş: size:empty")),
+        new("ext:psd,tif", L.T("Uzantılardan biri (virgülle).")),
+        new(L.T("type:video,görsel"), L.T("Tür: video, ses, görsel, belge, arşiv, kod, uygulama, sistem")),
+        new("modified:2025", L.T("Tarih: 2025, 2025-03, 14.03.2025, bugün, bu hafta, <2024, 2024..2025")),
+        new("age:>90d", L.T("Yaş: >90d daha eski, <1w daha yeni (d, w, m, y).")),
+        new("attr:hidden", L.T("Öznitelik: hidden, system, readonly, compressed, link, cloud, hardlink")),
+        new("in:Downloads", L.T("Yolunda bu geçenler; joker de olur: in:\"*\\Steam\\*\"")),
+        new("kind:dir", L.T("Yalnızca klasörler (kind:file yalnızca dosyalar).")),
+        new("-*.log", L.T("Başına - koyunca hariç tutar: -in:Windows, -attr:system")),
     ];
 
-    public IReadOnlyList<string> SizeFilters { get; } = ["Boyut: tümü", "> 100 MB", "> 1 GB", "> 10 GB", "< 1 MB", "Boş"];
-    public IReadOnlyList<string> DateFilters { get; } = ["Tarih: tümü", "Son 7 gün", "Son 30 gün", "Son 1 yıl", "1 yıldan eski", "3 yıldan eski"];
+    public IReadOnlyList<string> SizeFilters { get; } = [L.T("Boyut: tümü"), "> 100 MB", "> 1 GB", "> 10 GB", "< 1 MB", L.T("Boş")];
+    public IReadOnlyList<string> DateFilters { get; } = [L.T("Tarih: tümü"), L.T("Son 7 gün"), L.T("Son 30 gün"), L.T("Son 1 yıl"), L.T("1 yıldan eski"), L.T("3 yıldan eski")];
     public IReadOnlyList<string> TypeFilters { get; } =
-        ["Tür: tümü", "Video", "Ses", "Görsel", "Belge", "Arşiv", "Disk imajı", "Kod", "Uygulama", "Oyun ve 3D", "Sistem ve log", "Klasör"];
+        [L.T("Tür: tümü"), L.T("Video"), L.T("Ses"), L.T("Görsel"), L.T("Belge"), L.T("Arşiv"), L.T("Disk imajı"), L.T("Kod"), L.T("Uygulama"), L.T("Oyun ve 3D"), L.T("Sistem ve log"), L.T("Klasör")];
 
     [ObservableProperty] public partial string QueryText { get; set; } = "";
     [ObservableProperty] public partial int ModeIndex { get; set; }
@@ -74,7 +75,7 @@ public sealed partial class SearchViewModel : ObservableObject
     [ObservableProperty] public partial int TypeFilter { get; set; }
 
     [ObservableProperty] public partial string? Error { get; private set; }
-    [ObservableProperty] public partial string Summary { get; private set; } = "Bir desen yazın.";
+    [ObservableProperty] public partial string Summary { get; private set; } = L.T("Bir desen yazın.");
     [ObservableProperty] public partial string Detail { get; private set; } = "";
     [ObservableProperty] public partial bool IsSearching { get; private set; }
     [ObservableProperty] public partial string? ScopePath { get; private set; }
@@ -82,21 +83,21 @@ public sealed partial class SearchViewModel : ObservableObject
     [ObservableProperty] public partial int SelectedCount { get; private set; }
 
     public GridColumns Columns { get; } = new("search", "size", true,
-        new GridColumn("name", "Ad") { MinWidth = 160 },
-        new GridColumn("folder", "Konum", 320) { MinWidth = 100, Priority = 3 },
-        new GridColumn("size", "Boyut", 90) { AlignRight = true, DescendingFirst = true, Priority = 4 },
-        new GridColumn("modified", "Değiştirilme", 96) { DescendingFirst = true, Priority = 2 },
-        new GridColumn("attributes", "Öznitelik", 120) { Sortable = false, Priority = 1 });
+        new GridColumn("name", L.T("Ad")) { MinWidth = 160 },
+        new GridColumn("folder", L.T("Konum"), 320) { MinWidth = 100, Priority = 3 },
+        new GridColumn("size", L.T("Boyut"), 90) { AlignRight = true, DescendingFirst = true, Priority = 4 },
+        new GridColumn("modified", L.T("Değiştirilme"), 96) { DescendingFirst = true, Priority = 2 },
+        new GridColumn("attributes", L.T("Öznitelik"), 120) { Sortable = false, Priority = 1 });
 
     public bool HasScope => ScopePath is not null;
-    public string ScopeText => ScopePath is null ? "Tüm tarama" : ScopePath;
+    public string ScopeText => ScopePath is null ? L.T("Tüm tarama") : ScopePath;
     public bool HasSelection => SelectedCount > 0;
     public bool HasResults => Results.Count > 0;
     public bool ShowEmpty => searched && !IsSearching && Results.Count == 0 && Error is null && Session.HasIndex;
     public string PlaceholderText => ModeIndex switch
     {
         1 => @"^IMG_\d{4}\.(jpg|heic)$   size:>1mb",
-        2 => "fragman 4k   in:Videos",
+        2 => L.T("fragman 4k   in:Videos"),
         _ => @"*.mp4;*.mkv   **\node_modules   size:>1gb",
     };
 
@@ -195,7 +196,7 @@ public sealed partial class SearchViewModel : ObservableObject
         SelectedCount = selected.Count;
         if (Session.Index is not { } index || selected.Count == 0) { SelectionText = ""; return; }
         long bytes = SearchEngine.NonOverlappingTotal(index, selected.Select(r => r.Node).ToList());
-        SelectionText = $"{Ui.Count(selected.Count)} seçili · {Ui.Size(bytes)}";
+        SelectionText = L.F($"{Ui.Count(selected.Count)} seçili · {Ui.Size(bytes)}");
     }
 
     // ---- running ----------------------------------------------------------------------------
@@ -226,7 +227,7 @@ public sealed partial class SearchViewModel : ObservableObject
         try
         {
             if (delay > 0) await Task.Delay(delay, ct);
-            if (Session.Index is not { } index) { Clear("Önce bir tarama yapın."); return; }
+            if (Session.Index is not { } index) { Clear(L.T("Önce bir tarama yapın.")); return; }
 
             string text = ComposeQuery();
             var mode = ModeIndex switch { 1 => QueryMode.Regex, 2 => QueryMode.Text, _ => QueryMode.Glob };
@@ -240,8 +241,8 @@ public sealed partial class SearchViewModel : ObservableObject
             Tokens.Clear();
             foreach (var t in query.Tokens) Tokens.Add(new TokenChip(t));
             Error = query.Error;
-            if (!query.IsValid) { Clear("Sorgu hatalı."); return; }
-            if (query.IsEmpty) { Clear("Bir desen yazın ya da filtre seçin."); return; }
+            if (!query.IsValid) { Clear(L.T("Sorgu hatalı.")); return; }
+            if (query.IsEmpty) { Clear(L.T("Bir desen yazın ya da filtre seçin.")); return; }
 
             IsSearching = true;
             int scope = scopeNode;
@@ -251,9 +252,9 @@ public sealed partial class SearchViewModel : ObservableObject
             lastResult = result;
             searched = true;
             Fill();
-            Summary = $"{Ui.Count(result.TotalMatches)} sonuç · {Ui.Size(result.TotalBytes)}";
-            Detail = $"{Ui.Count(index.Count)} öğe {Core.Formatting.SizeFormatter.FormatDuration(result.Elapsed)} içinde arandı" +
-                     (result.Truncated ? $" · en büyük {Ui.Count(MaxRows)} sonuç listeleniyor" : "");
+            Summary = L.F($"{Ui.Count(result.TotalMatches)} sonuç · {Ui.Size(result.TotalBytes)}");
+            Detail = L.F($"{Ui.Count(index.Count)} öğe {Core.Formatting.SizeFormatter.FormatDuration(result.Elapsed)} içinde arandı") +
+                     (result.Truncated ? L.F($" · en büyük {Ui.Count(MaxRows)} sonuç listeleniyor") : "");
         }
         catch (OperationCanceledException) { }
         finally
@@ -343,7 +344,7 @@ public sealed partial class SearchViewModel : ObservableObject
 
     public Task ExportAsync() =>
         Session.Index is null ? Task.CompletedTask
-            : FileActions.ExportNodesCsvAsync(Results.Select(r => r.Node).ToList(), "arama sonuçları");
+            : FileActions.ExportNodesCsvAsync(Results.Select(r => r.Node).ToList(), L.T("arama sonuçları"));
 }
 
 public sealed partial class ResultRow : ObservableObject
@@ -388,7 +389,7 @@ public sealed partial class ResultRow : ObservableObject
 
 public sealed record TokenChip(QueryToken Token)
 {
-    public string Kind => (Token.Negated ? "hariç " : "") + Token.KindLabel;
+    public string Kind => (Token.Negated ? L.T("hariç ") : "") + Token.KindLabel;
     public string Value => Token.Value;
 }
 
@@ -400,5 +401,5 @@ public sealed class SavedSearchItem(SavedSearch model)
     public string Name => Model.Name;
     public string Query => Model.Query;
     public string Mode => Model.Mode;
-    public string ModeLabel => Model.Mode switch { "Regex" => "Regex", "Text" => "Metin", _ => "Joker" };
+    public string ModeLabel => Model.Mode switch { "Regex" => "Regex", "Text" => L.T("Metin"), _ => L.T("Joker") };
 }

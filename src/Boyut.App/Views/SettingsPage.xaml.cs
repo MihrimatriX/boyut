@@ -1,4 +1,5 @@
 using Boyut.App.Services;
+using Boyut.Core.Localization;
 using Boyut.Platform.Windows;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -13,10 +14,11 @@ public sealed partial class SettingsPage : Page
     {
         InitializeComponent();
         ThemeButtons.SelectedIndex = (int)SettingsStore.Current.Theme;
+        LanguageBox.SelectedIndex = (int)SettingsStore.Current.Language;
         EngineStatus.Text = Elevation.IsElevated
-            ? "Boyut şu an yönetici olarak çalışıyor: MFT taramaları izin sormadan başlar."
-            : "Boyut normal kullanıcı olarak çalışıyor: MFT taraması başlarken Windows bir kez izin ister.";
-        DataFolder.Text = $"Ayarlar ve kaydedilmiş taramalar: {SettingsStore.Folder}";
+            ? L.T("Boyut şu an yönetici olarak çalışıyor: MFT taramaları izin sormadan başlar.")
+            : L.T("Boyut normal kullanıcı olarak çalışıyor: MFT taraması başlarken Windows bir kez izin ister.");
+        DataFolder.Text = L.F($"Ayarlar ve kaydedilmiş taramalar: {SettingsStore.Folder}");
         VersionText.Text = $"Boyut {typeof(App).Assembly.GetName().Version?.ToString(3)} · .NET {Environment.Version} · Windows App SDK";
 
         var s = SettingsStore.Current;
@@ -51,15 +53,15 @@ public sealed partial class SettingsPage : Page
     {
         var (bytes, count) = await Task.Run(() => SettingsStore.History.DiskUsage());
         HistoryUsageText.Text = count == 0
-            ? "Kayıtlı tarama geçmişi yok."
-            : $"Tarama geçmişi: {Ui.Count(count)} kayıt · {Ui.Size(bytes)} disk alanı kullanıyor (son 24 saat, 7 gün, 12 hafta, 12 ay saklanır).";
+            ? L.T("Kayıtlı tarama geçmişi yok.")
+            : L.F($"Tarama geçmişi: {Ui.Count(count)} kayıt · {Ui.Size(bytes)} disk alanı kullanıyor (son 24 saat, 7 gün, 12 hafta, 12 ay saklanır).");
     }
 
     private void UpdateExclusionsUi()
     {
         int count = SettingsStore.Current.CleanupExclusions.Count;
         ExclusionsPanel.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        ExclusionsText.Text = $"Temizlikte yoksayılan {Ui.Count(count)} klasör var.";
+        ExclusionsText.Text = L.F($"Temizlikte yoksayılan {Ui.Count(count)} klasör var.");
     }
 
     // ---- background monitor -----------------------------------------------------------------
@@ -67,8 +69,8 @@ public sealed partial class SettingsPage : Page
     private async Task UpdateMonitorStatusAsync(string? message = null)
     {
         bool registered = await BackgroundMonitor.IsRegisteredAsync();
-        string state = message ?? (registered ? "Görev kayıtlı." : SettingsStore.Current.MonitorEnabled ? "Görev bulunamadı; kapatıp yeniden açın." : "Kapalı.");
-        MonitorStatus.Text = BackgroundMonitor.LastRun() is { } last ? $"{state}  Son çalışma: {last}" : state;
+        string state = message ?? (registered ? L.T("Görev kayıtlı.") : SettingsStore.Current.MonitorEnabled ? L.T("Görev bulunamadı; kapatıp yeniden açın.") : L.T("Kapalı."));
+        MonitorStatus.Text = BackgroundMonitor.LastRun() is { } last ? L.F($"{state}  Son çalışma: {last}") : state;
         RunNowButton.IsEnabled = registered;
     }
 
@@ -80,7 +82,7 @@ public sealed partial class SettingsPage : Page
         {
             string message;
             if (MonitorSwitch.IsOn) message = await BackgroundMonitor.EnableAsync(SettingsStore.Current.MonitorHourly);
-            else { await BackgroundMonitor.DisableAsync(); message = "Kapalı."; }
+            else { await BackgroundMonitor.DisableAsync(); message = L.T("Kapalı."); }
             SettingsStore.Current.MonitorEnabled = MonitorSwitch.IsOn;
             SettingsStore.Save();
             await UpdateMonitorStatusAsync(message);
@@ -127,8 +129,8 @@ public sealed partial class SettingsPage : Page
     {
         bool started = await BackgroundMonitor.RunNowAsync();
         MonitorStatus.Text = started
-            ? "Tarama arka planda başladı; bitince Son taramalar ve Değişimler güncellenir."
-            : "Görev başlatılamadı.";
+            ? L.T("Tarama arka planda başladı; bitince Son taramalar ve Değişimler güncellenir.")
+            : L.T("Görev başlatılamadı.");
     }
 
     private void OnThemeChanged(object sender, SelectionChangedEventArgs e)
@@ -140,9 +142,24 @@ public sealed partial class SettingsPage : Page
         App.MainWindow?.ApplyTheme(theme);
     }
 
+    private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (loading || LanguageBox.SelectedIndex < 0) return;
+        SettingsStore.Current.Language = (AppLanguage)LanguageBox.SelectedIndex;
+        SettingsStore.Save();
+        LanguageRestart.Visibility = SettingsStore.Resolve(SettingsStore.Current.Language) == L.Language ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnRestart(object sender, RoutedEventArgs e)
+    {
+        if (Environment.ProcessPath is not { } exe) return;
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, SingleInstance.RestartedArgument) { UseShellExecute = false })?.Dispose();
+        Application.Current.Exit();
+    }
+
     private void OnRestartElevated(object sender, RoutedEventArgs e)
     {
-        if (Elevation.RestartElevated()) Application.Current.Exit();
+        if (Elevation.RestartElevated(SingleInstance.RestartedArgument)) Application.Current.Exit();
     }
 
     private void OnOpenDataFolder(object sender, RoutedEventArgs e)
@@ -157,8 +174,8 @@ public sealed partial class SettingsPage : Page
         await UpdateHistoryUsageAsync();
         ViewModels.HomeViewModel.Current.Refresh();
         ScanSession.Current.Notice = removed == 0
-            ? "Silinecek fazla geçmiş kaydı bulunmadı."
-            : $"{Ui.Count(removed)} eski tarama kaydı temizlendi.";
+            ? L.T("Silinecek fazla geçmiş kaydı bulunmadı.")
+            : L.F($"{Ui.Count(removed)} eski tarama kaydı temizlendi.");
         ScanSession.Current.NoticeIsError = false;
     }
 
@@ -167,10 +184,10 @@ public sealed partial class SettingsPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Tarama geçmişi silinsin mi?",
-            Content = "Kaydedilmiş tüm taramalar ve Değişimler geçmişi kalıcı olarak kaldırılacak. Diskteki dosyalarınıza dokunulmaz.",
-            PrimaryButtonText = "Geçmişi sil",
-            CloseButtonText = "Vazgeç",
+            Title = L.T("Tarama geçmişi silinsin mi?"),
+            Content = L.T("Kaydedilmiş tüm taramalar ve Değişimler geçmişi kalıcı olarak kaldırılacak. Diskteki dosyalarınıza dokunulmaz."),
+            PrimaryButtonText = L.T("Geçmişi sil"),
+            CloseButtonText = L.T("Vazgeç"),
             DefaultButton = ContentDialogButton.Close,
         };
         if (await FileActions.Themed(dialog).ShowAsync() != ContentDialogResult.Primary) return;

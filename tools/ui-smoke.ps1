@@ -1,7 +1,9 @@
 ﻿<#
 .SYNOPSIS
   Arayüz duman testi: Boyut'u başlatır, bir klasörü tarar, sayfaları ve ayrıntı sekmelerini UI Automation ile gezer,
-  her adımda ekran görüntüsü alır. Uygulama çökerse ya da hata.log yazılırsa başarısız olur.
+  her adımda ekran görüntüsü alır. Ardından küçük bir örnek klasörü iki kez tarayıp Değişimler ve kopya aramayı dener, dili
+  İngilizceye çevirip uygulamayı arayüzden yeniden başlatır. Uygulama çökerse ya da hata.log yazılırsa başarısız olur.
+  Ayarlarınız test boyunca kenara alınır, sonunda geri konur.
 .EXAMPLE
   powershell -File tools/ui-smoke.ps1 -Exe src/Boyut.App/bin/x64/Release/net10.0-windows10.0.26100.0/win-x64/Boyut.exe
 #>
@@ -89,20 +91,62 @@ function Activate([string]$name) {
     throw "Etkinleştirilemedi: $name"
 }
 
+function Attach([System.Diagnostics.Process]$process) {
+    $script:app = $process
+    $null = $process.Handle # keeps ExitCode readable
+    $script:window = $null
+    $deadline = (Get-Date).AddSeconds(60)
+    while (-not $script:window -and (Get-Date) -lt $deadline) {
+        Start-Sleep -Seconds 1
+        Assert-Alive
+        $cond = New-Object System.Windows.Automation.PropertyCondition($UIA::ProcessIdProperty, $script:app.Id)
+        $script:window = $UIA::RootElement.FindFirst($Scope::Children, $cond)
+    }
+    if (-not $script:window) { throw 'Boyut penceresi açılmadı.' }
+}
+
+# A second start hands its folder to the open window and exits.
+# The tree opens when the scan ends: $expected is a name that only then shows up.
+function Scan-InOpenWindow([string]$folder, [string]$expected) {
+    $second = Start-Process -FilePath $Exe -ArgumentList "`"$folder`"" -PassThru
+    if (-not $second.WaitForExit(20000)) { $second.Kill(); throw 'İkinci örnek, açık pencereye devretmedi.' }
+    Write-Host "› ikinci örnek: $folder"
+    Find $expected 60 | Out-Null
+    Start-Sleep -Seconds 1
+    Assert-Alive
+}
+
+# Presses a button that restarts Boyut and goes on with the new window.
+function Restart-With([string]$button) {
+    $old = $script:app
+    Activate $button
+    if (-not $old.WaitForExit(20000)) { throw 'Eski pencere kapanmadı.' }
+    $new = Get-Process Boyut -ErrorAction SilentlyContinue | Where-Object Id -ne $old.Id | Select-Object -First 1
+    if (-not $new) { throw 'Boyut yeniden başlamadı.' }
+    Attach $new
+}
+
+function Write-Bytes([string]$path, [int]$megabytes, [int]$seed) {
+    New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
+    $bytes = New-Object byte[] ($megabytes * 1MB)
+    (New-Object Random $seed).NextBytes($bytes)
+    [IO.File]::WriteAllBytes($path, $bytes)
+}
+
+# Known settings (Turkish, whatever the machine speaks); the user's own file comes back at the end.
+$settings = Join-Path $env:LOCALAPPDATA 'Boyut\settings.json'
+$settingsBackup = "$settings.smoke"
+New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
+if (Test-Path $settings) { Move-Item $settings $settingsBackup -Force }
+[IO.File]::WriteAllText($settings, '{ "Language": "Turkish" }')
+$demo = Join-Path $env:LOCALAPPDATA 'Temp\Boyut örnek' # %TEMP% may be a short 8.3 path
+try {
+
 # A bigger desktop when the machine allows it (Windows Server); otherwise keep what we have.
 try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop } catch { Write-Host "Çözünürlük değiştirilemedi: $($_.Exception.Message)" }
 
 Write-Host "Başlatılıyor: $Exe `"$Target`""
-$script:app = Start-Process -FilePath $Exe -ArgumentList "`"$Target`"" -PassThru
-$deadline = (Get-Date).AddSeconds(60)
-$script:window = $null
-while (-not $script:window -and (Get-Date) -lt $deadline) {
-    Start-Sleep -Seconds 1
-    Assert-Alive
-    $cond = New-Object System.Windows.Automation.PropertyCondition($UIA::ProcessIdProperty, $script:app.Id)
-    $script:window = $UIA::RootElement.FindFirst($Scope::Children, $cond)
-}
-if (-not $script:window) { throw 'Boyut penceresi açılmadı.' }
+Attach (Start-Process -FilePath $Exe -ArgumentList "`"$Target`"" -PassThru)
 $wp = $null
 if ($Maximize -and $script:window.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$wp)) {
     $wp.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized)
@@ -151,7 +195,67 @@ Shot '06-agac-koyu-tema'
 Activate '#SettingsItem'
 Activate 'Sistem ayarını kullan'
 
+# Two scans of a folder that changes in between: a real difference and real duplicates
+Remove-Item $demo -Recurse -Force -ErrorAction SilentlyContinue
+Write-Bytes "$demo\Videolar\tatil.mp4" 48 1
+Write-Bytes "$demo\Videolar\doğum günü.mp4" 30 2
+Write-Bytes "$demo\Belgeler\sunum.pptx" 12 3
+Write-Bytes "$demo\Eski\yedek.zip" 25 4
+Write-Bytes "$demo\Web projesi\node_modules\paket\index.js" 9 5
+Set-Content "$demo\Web projesi\package.json" '{}'
+Scan-InOpenWindow $demo 'Eski'
+Copy-Item "$demo\Videolar\tatil.mp4" "$demo\Belgeler\tatil - Kopya.mp4"
+Copy-Item "$demo\Belgeler\sunum.pptx" "$demo\Videolar\sunum (1).pptx"
+Write-Bytes "$demo\Yeni klasör\oyun kaydı.mkv" 64 6
+Remove-Item "$demo\Eski" -Recurse
+Scan-InOpenWindow $demo 'Yeni klasör'
+Activate 'Değişimler'
+Start-Sleep -Seconds 2
+Shot '07-degisimler-fark'
+Find 'Boyut geçmişi (tıkla: karşılaştır)' | Out-Null
+Find 'Yeni klasör' | Out-Null
+Activate 'Temizlik ve türler'
+Activate 'Kopya dosyalar'
+Activate 'Kopyaları bul'
+Start-Sleep -Seconds 4
+Shot '08-kopyalar'
+Find "$demo\Belgeler\tatil - Kopya.mp4" | Out-Null
+
+# English, switched and restarted from the settings page
+Activate '#SettingsItem'
+Find 'Ayarlar' | Out-Null
+Activate 'Dil'
+Activate 'English'
+(Find 'Dil').GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse()
+Shot '09-ayarlar-dil'
+Restart-With 'Şimdi yeniden başlat'
+Shot '10-en-home'
+Find 'What shall we analyze?' | Out-Null
+Scan-InOpenWindow $demo 'Yeni klasör'
+Find 'Map' | Out-Null
+Shot '11-en-tree'
+foreach ($page in 'Changes', 'Advanced search', 'Cleanup and types', '#SettingsItem') {
+    Activate $page
+    Start-Sleep -Seconds 1
+    Shot ('12-en-' + $page.TrimStart('#'))
+}
+Find 'Settings' | Out-Null
+
+# CI runs as administrator without UAC prompts; elsewhere someone would have to answer the prompt.
+if ($env:CI) {
+    Restart-With 'Restart Boyut as administrator'
+    Find 'What shall we analyze?' | Out-Null
+    if ((Find 'What shall we analyze?').Current.IsOffscreen) { throw 'Yeniden başlayan pencere görünmüyor.' }
+    Shot '13-en-restarted'
+}
+
 Assert-Alive
 Write-Host 'Duman testi geçti.' -ForegroundColor Green
 $script:app.CloseMainWindow() | Out-Null
 if (-not $script:app.WaitForExit(15000)) { $script:app.Kill() }
+}
+finally {
+    if ($script:app -and -not $script:app.HasExited) { $script:app.Kill(); $script:app.WaitForExit(5000) | Out-Null }
+    Remove-Item $settings, $demo -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path $settingsBackup) { Move-Item $settingsBackup $settings -Force }
+}

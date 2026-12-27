@@ -1,4 +1,5 @@
 using Boyut.Core.Formatting;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 using Boyut.Core.Persistence;
 using Boyut.Core.Scanning;
@@ -26,7 +27,7 @@ public sealed partial class ScanSession : ObservableObject
     [ObservableProperty] public partial bool ProgressIndeterminate { get; private set; } = true;
 
     // Status bar at the bottom of the window
-    [ObservableProperty] public partial string StatusText { get; private set; } = "Henüz tarama yok. Bir sürücü ya da klasör seçin.";
+    [ObservableProperty] public partial string StatusText { get; private set; } = L.T("Henüz tarama yok. Bir sürücü ya da klasör seçin.");
     [ObservableProperty] public partial string FreeSpaceText { get; private set; } = "";
     [ObservableProperty] public partial double UsedPercent { get; private set; }
     [ObservableProperty] public partial bool HasVolumeInfo { get; private set; }
@@ -59,7 +60,7 @@ public sealed partial class ScanSession : ObservableObject
     {
         if (index is null)
         {
-            StatusText = "Henüz tarama yok. Bir sürücü ya da klasör seçin.";
+            StatusText = L.T("Henüz tarama yok. Bir sürücü ya da klasör seçin.");
             HasVolumeInfo = false;
             return;
         }
@@ -67,14 +68,14 @@ public sealed partial class ScanSession : ObservableObject
         int folders = 0;
         for (int n = 1; n < index.Count; n++)
             if (index.IsDirectory(n)) folders++;
-        StatusText = $"{m.RootPath} · {Ui.Size(index.TotalSize)} · {Ui.Count(index.TotalFiles)} dosya, {Ui.Count(folders)} klasör · " +
-                     $"{(m.Engine == "mft" ? "MFT" : "Klasör taraması")}, {SizeFormatter.FormatDuration(m.Duration)} · {Ui.Date(m.ScannedAtUtc)}";
+        StatusText = L.F($"{m.RootPath} · {Ui.Size(index.TotalSize)} · {Ui.Count(index.TotalFiles)} dosya, {Ui.Count(folders)} klasör") +
+                     $" · {(m.Engine == "mft" ? "MFT" : L.T("Klasör taraması"))}, {SizeFormatter.FormatDuration(m.Duration)} · {Ui.Date(m.ScannedAtUtc)}";
         HasVolumeInfo = m.VolumeTotalBytes is > 0 && m.VolumeFreeBytes is not null;
         if (HasVolumeInfo)
         {
             long total = m.VolumeTotalBytes!.Value, free = m.VolumeFreeBytes!.Value;
             UsedPercent = Math.Clamp((total - free) * 100.0 / total, 0, 100);
-            FreeSpaceText = $"{Ui.Size(free)} boş / {Ui.Size(total)}";
+            FreeSpaceText = L.F($"{Ui.Size(free)} boş / {Ui.Size(total)}");
         }
     }
 
@@ -122,7 +123,7 @@ public sealed partial class ScanSession : ObservableObject
             IsScanning = true;
             ScanTarget = root;
             ProgressIndeterminate = true;
-            ProgressText = "Değişiklik günlüğü okunuyor…";
+            ProgressText = L.T("Değişiklik günlüğü okunuyor…");
             ProgressDetail = "";
             try { updated = await Task.Run(() => UsnRefresher.TryRefresh(index, CurrentOptions())); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
@@ -133,8 +134,8 @@ public sealed partial class ScanSession : ObservableObject
 
         long delta = updated.TotalSize - index.TotalSize;
         Index = updated;
-        Notice = $"Değişiklik günlüğüyle {SizeFormatter.FormatDuration(updated.Metadata.Duration)} içinde güncellendi" +
-                 (delta == 0 && updated.TotalFiles == index.TotalFiles ? "; değişiklik yok." : $" ({Ui.SignedSize(delta)}).");
+        Notice = L.F($"Değişiklik günlüğüyle {SizeFormatter.FormatDuration(updated.Metadata.Duration)} içinde güncellendi") +
+                 (delta == 0 && updated.TotalFiles == index.TotalFiles ? L.T("; değişiklik yok.") : $" ({Ui.SignedSize(delta)}).");
         NoticeIsError = false;
         if (delta != 0 || updated.TotalFiles != index.TotalFiles) _ = RememberAsync(updated);
         return true;
@@ -152,7 +153,7 @@ public sealed partial class ScanSession : ObservableObject
         ScanTarget = root;
         ProgressValue = 0;
         ProgressIndeterminate = true;
-        ProgressText = "Tarama başlıyor…";
+        ProgressText = L.T("Tarama başlıyor…");
         ProgressDetail = "";
         Notice = null;
 
@@ -161,7 +162,7 @@ public sealed partial class ScanSession : ObservableObject
         {
             ProgressIndeterminate = p.Fraction is null;
             if (p.Fraction is { } f) ProgressValue = f * 100;
-            ProgressText = $"{p.Phase ?? "Taranıyor"} · {Ui.Count(p.Items)} öğe" + (p.Bytes > 0 ? $" · {Ui.Size(p.Bytes)}" : "");
+            ProgressText = L.F($"{p.Phase ?? L.T("Taranıyor")} · {Ui.Count(p.Items)} öğe") + (p.Bytes > 0 ? $" · {Ui.Size(p.Bytes)}" : "");
             ProgressDetail = p.CurrentPath ?? "";
         });
 
@@ -175,7 +176,7 @@ public sealed partial class ScanSession : ObservableObject
             }
             else if (mftPossible)
             {
-                ProgressText = "Yönetici izni bekleniyor…";
+                ProgressText = L.T("Yönetici izni bekleniyor…");
                 try
                 {
                     index = await ElevatedScanClient.ScanAsync(root, options, progress, ct);
@@ -183,13 +184,13 @@ public sealed partial class ScanSession : ObservableObject
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested)
                 {
                     // UAC declined: fall back to the portable scanner instead of failing.
-                    Notice = "Yönetici izni verilmedi; klasör klasör tarandı (daha yavaş).";
+                    Notice = L.T("Yönetici izni verilmedi; klasör klasör tarandı (daha yavaş).");
                     NoticeIsError = false;
                     index = await ScannerFactory.Create(ScanEngine.Managed, root).ScanAsync(root, options, progress, ct);
                 }
                 catch (IOException ex)
                 {
-                    Notice = $"Hızlı tarama başarısız oldu ({ex.Message}); klasör taraması kullanıldı.";
+                    Notice = L.F($"Hızlı tarama başarısız oldu ({ex.Message}); klasör taraması kullanıldı.");
                     NoticeIsError = false;
                     index = await ScannerFactory.Create(ScanEngine.Managed, root).ScanAsync(root, options, progress, ct);
                 }
@@ -201,7 +202,7 @@ public sealed partial class ScanSession : ObservableObject
 
             if (index.Metadata.ErrorCount > 0 && Notice is null)
             {
-                Notice = $"{Ui.Count(index.Metadata.ErrorCount)} klasör okunamadı (erişim engellendi); toplamlar biraz eksik olabilir.";
+                Notice = L.F($"{Ui.Count(index.Metadata.ErrorCount)} klasör okunamadı (erişim engellendi); toplamlar biraz eksik olabilir.");
                 NoticeIsError = false;
             }
 
@@ -211,7 +212,7 @@ public sealed partial class ScanSession : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            Notice = "Tarama iptal edildi.";
+            Notice = L.T("Tarama iptal edildi.");
             NoticeIsError = false;
             return false;
         }
@@ -239,7 +240,7 @@ public sealed partial class ScanSession : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or EndOfStreamException)
         {
-            Notice = "Tarama dosyası açılamadı: " + ex.Message;
+            Notice = L.T("Tarama dosyası açılamadı: ") + ex.Message;
             NoticeIsError = true;
             return false;
         }
@@ -252,7 +253,7 @@ public sealed partial class ScanSession : ObservableObject
         long before = index.TotalSize;
         var updated = await Task.Run(() => index.Without(nodes));
         Index = updated;
-        Notice = $"{Ui.Size(before - updated.TotalSize)} Geri Dönüşüm Kutusu'na taşındı.";
+        Notice = L.F($"{Ui.Size(before - updated.TotalSize)} Geri Dönüşüm Kutusu'na taşındı.");
         NoticeIsError = false;
     }
 
@@ -260,6 +261,6 @@ public sealed partial class ScanSession : ObservableObject
     {
         if (Index is not { } i) return "";
         var m = i.Metadata;
-        return $"{SizeFormatter.Format(i.TotalSize)} · {Ui.Count(i.TotalFiles)} dosya · {(m.Engine == "mft" ? "MFT" : "klasör taraması")} · {SizeFormatter.FormatDuration(m.Duration)}";
+        return $"{SizeFormatter.Format(i.TotalSize)} · {L.F($"{Ui.Count(i.TotalFiles)} dosya")} · {(m.Engine == "mft" ? "MFT" : L.T("klasör taraması"))} · {SizeFormatter.FormatDuration(m.Duration)}";
     }
 }

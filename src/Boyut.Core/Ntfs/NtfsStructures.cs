@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using Boyut.Core.Localization;
 
 namespace Boyut.Core.Ntfs;
 
@@ -17,7 +18,7 @@ public sealed record NtfsBootSector(
     public static NtfsBootSector Parse(ReadOnlySpan<byte> sector)
     {
         if (sector.Length < 512 || !sector.Slice(3, 8).SequenceEqual("NTFS    "u8))
-            throw new InvalidDataException("Bu birim NTFS değil.");
+            throw new InvalidDataException(L.T("Bu birim NTFS değil."));
 
         int bytesPerSector = BinaryPrimitives.ReadUInt16LittleEndian(sector[0x0B..]);
         byte rawSpc = sector[0x0D];
@@ -30,7 +31,7 @@ public sealed record NtfsBootSector(
         ulong serial = BinaryPrimitives.ReadUInt64LittleEndian(sector[0x48..]);
 
         if (bytesPerSector is < 256 or > 4096 || sectorsPerCluster <= 0 || recordSize is < 256 or > 65536 || mftLcn <= 0)
-            throw new InvalidDataException("NTFS önyükleme kesimi geçersiz.");
+            throw new InvalidDataException(L.T("NTFS önyükleme kesimi geçersiz."));
 
         return new NtfsBootSector(bytesPerSector, sectorsPerCluster, totalSectors, mftLcn, recordSize, serial);
     }
@@ -94,6 +95,7 @@ internal static class Ntfs
     {
         var result = new List<DataRun>();
         long vcn = startingVcn, lcn = 0;
+        const long maxClusters = 1L << 48; // far above any real volume; keeps the byte offsets below from overflowing
         int pos = 0;
         while (pos < runs.Length)
         {
@@ -104,6 +106,7 @@ internal static class Ntfs
 
             long length = ReadUnsigned(runs.Slice(pos, lengthSize));
             pos += lengthSize;
+            if (length is <= 0 or > maxClusters || vcn is < 0 or > maxClusters) break;
 
             if (offsetSize == 0)
             {
@@ -113,6 +116,7 @@ internal static class Ntfs
             {
                 lcn += ReadSigned(runs.Slice(pos, offsetSize));
                 pos += offsetSize;
+                if (lcn is < 0 or > maxClusters) break;
                 result.Add(new DataRun(vcn, lcn, length));
             }
             vcn += length;

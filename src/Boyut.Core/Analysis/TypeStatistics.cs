@@ -1,3 +1,4 @@
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 
 namespace Boyut.Core.Analysis;
@@ -33,7 +34,7 @@ public static class TypeStatistics
             c.Allocated += (index.Flags(node) & NodeFlags.HardLinkSecondary) != 0 ? 0 : index.Allocated(node);
             c.Files++;
 
-            var key = ext.IsEmpty ? "(uzantısız)".AsSpan() : ext;
+            var key = ext.IsEmpty ? L.T("(uzantısız)").AsSpan() : ext;
             lookup.TryGetValue(key, out var e);
             lookup[key] = (e.Bytes + size, e.Files + 1);
 
@@ -76,12 +77,12 @@ public static class TypeStatistics
     {
         (string Label, TimeSpan MaxAge)[] buckets =
         [
-            ("Son 7 gün", TimeSpan.FromDays(7)),
-            ("Son 30 gün", TimeSpan.FromDays(30)),
-            ("Son 6 ay", TimeSpan.FromDays(182)),
-            ("Son 1 yıl", TimeSpan.FromDays(365)),
-            ("1–3 yıl", TimeSpan.FromDays(3 * 365)),
-            ("3 yıldan eski", TimeSpan.MaxValue),
+            (L.T("Son 7 gün"), TimeSpan.FromDays(7)),
+            (L.T("Son 30 gün"), TimeSpan.FromDays(30)),
+            (L.T("Son 6 ay"), TimeSpan.FromDays(182)),
+            (L.T("Son 1 yıl"), TimeSpan.FromDays(365)),
+            (L.T("1–3 yıl"), TimeSpan.FromDays(3 * 365)),
+            (L.T("3 yıldan eski"), TimeSpan.MaxValue),
         ];
         var totals = new (long Bytes, int Files)[buckets.Length];
         foreach (int node in index.EnumerateSubtree(scope))

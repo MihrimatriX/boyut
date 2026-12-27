@@ -1,5 +1,6 @@
 using Boyut.App.Services;
 using Boyut.App.ViewModels;
+using Boyut.Core.Localization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -46,10 +47,10 @@ public sealed partial class CleanupPage : Page
             var warn = new ContentDialog
             {
                 XamlRoot = XamlRoot,
-                Title = "Bu gruptaki tüm kopyalar seçili",
-                Content = "Bütün kopyaları silmek üzeresiniz. Devam ederseniz dosyanın hiç kopyası kalmaz (Geri Dönüşüm Kutusu'na taşınır).",
-                PrimaryButtonText = "Yine de taşı",
-                CloseButtonText = "Vazgeç",
+                Title = L.T("Bu gruptaki tüm kopyalar seçili"),
+                Content = L.T("Bütün kopyaları silmek üzeresiniz. Devam ederseniz dosyanın hiç kopyası kalmaz (Geri Dönüşüm Kutusu'na taşınır)."),
+                PrimaryButtonText = L.T("Yine de taşı"),
+                CloseButtonText = L.T("Vazgeç"),
                 DefaultButton = ContentDialogButton.Close,
             };
             if (await FileActions.Themed(warn).ShowAsync() != ContentDialogResult.Primary) return;

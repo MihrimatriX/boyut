@@ -47,8 +47,10 @@ if ($Publish) {
     dotnet publish src/Boyut.App/Boyut.App.csproj -c Release -p:Platform=$Platform -r $rid --self-contained true `
         -p:PublishReadyToRun=true -o $out --nologo -v minimal
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    Copy-Item tools/kur.ps1, LICENSE $out
     dotnet publish src/Boyut.Cli/Boyut.Cli.csproj -c Release -r $rid --self-contained true -p:PublishSingleFile=true `
         -o (Join-Path $PSScriptRoot 'artifacts\cli') --nologo -v minimal
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
     Write-Host "Hazır: $out\Boyut.exe" -ForegroundColor Green
 }
 

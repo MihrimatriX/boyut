@@ -22,15 +22,15 @@
             <TextBlock
                 HorizontalAlignment="Center"
                 Style="{StaticResource SubtitleTextBlockStyle}"
-                Text="Henüz bir tarama yok" />
+                Text="{services:T Key='Henüz bir tarama yok'}" />
             <TextBlock
                 HorizontalAlignment="Center"
                 Style="{StaticResource Secondary}"
-                Text="Ana sayfadan bir sürücü ya da klasör seçin (Ctrl+O)." />
+                Text="{services:T Key='Ana sayfadan bir sürücü ya da klasör seçin (Ctrl+O).'}" />
             <Button
                 HorizontalAlignment="Center"
                 Click="OnGoHome"
-                Content="Ana sayfaya git"
+                Content="{services:T Key='Ana sayfaya git'}"
                 Style="{StaticResource AccentButtonStyle}" />
         </StackPanel>
 
@@ -56,10 +56,10 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Button
-                    AutomationProperties.Name="Geri"
+                    AutomationProperties.Name="{services:T Key='Geri'}"
                     Command="{x:Bind ViewModel.GoBackCommand}"
                     IsEnabled="{x:Bind ViewModel.CanGoBack, Mode=OneWay}"
-                    ToolTipService.ToolTip="Geri (Alt+←)">
+                    ToolTipService.ToolTip="{services:T Key='Geri (Alt+←)'}">
                     <Button.KeyboardAccelerators>
                         <KeyboardAccelerator Key="Left" Modifiers="Menu" />
                     </Button.KeyboardAccelerators>
@@ -67,10 +67,10 @@
                 </Button>
                 <Button
                     Grid.Column="1"
-                    AutomationProperties.Name="İleri"
+                    AutomationProperties.Name="{services:T Key='İleri'}"
                     Command="{x:Bind ViewModel.GoForwardCommand}"
                     IsEnabled="{x:Bind ViewModel.CanGoForward, Mode=OneWay}"
-                    ToolTipService.ToolTip="İleri (Alt+→)">
+                    ToolTipService.ToolTip="{services:T Key='İleri (Alt+→)'}">
                     <Button.KeyboardAccelerators>
                         <KeyboardAccelerator Key="Right" Modifiers="Menu" />
                     </Button.KeyboardAccelerators>
@@ -78,10 +78,10 @@
                 </Button>
                 <Button
                     Grid.Column="2"
-                    AutomationProperties.Name="Üst klasör"
+                    AutomationProperties.Name="{services:T Key='Üst klasör'}"
                     Command="{x:Bind ViewModel.GoUpCommand}"
                     IsEnabled="{x:Bind ViewModel.CanGoUp, Mode=OneWay}"
-                    ToolTipService.ToolTip="Üst klasör (Alt+↑, Geri tuşu)">
+                    ToolTipService.ToolTip="{services:T Key='Üst klasör (Alt+↑, Geri tuşu)'}">
                     <Button.KeyboardAccelerators>
                         <KeyboardAccelerator Key="Up" Modifiers="Menu" />
                     </Button.KeyboardAccelerators>
@@ -124,7 +124,7 @@
                             IsSpellCheckEnabled="False"
                             KeyDown="OnPathEditKeyDown"
                             LostFocus="OnPathEditLostFocus"
-                            PlaceholderText="Klasör yolu yazın ve Enter'a basın…"
+                            PlaceholderText="{services:T Key='Klasör yolu yazın ve Enter’a basın…'}"
                             Visibility="Collapsed" />
                         <Button
                             x:Name="EditPathButton"
@@ -132,10 +132,10 @@
                             Width="28"
                             Height="26"
                             Padding="0"
-                            AutomationProperties.Name="Yolu düzenle"
+                            AutomationProperties.Name="{services:T Key='Yolu düzenle'}"
                             Click="OnEditPathClick"
                             Style="{StaticResource SubtleButtonStyle}"
-                            ToolTipService.ToolTip="Yol yaz veya kopyala (Ctrl+L)">
+                            ToolTipService.ToolTip="{services:T Key='Yol yaz veya kopyala (Ctrl+L)'}">
                             <Button.KeyboardAccelerators>
                                 <KeyboardAccelerator Key="L" Modifiers="Control" />
                             </Button.KeyboardAccelerators>
@@ -145,74 +145,74 @@
                 </Border>
                 <DropDownButton
                     Grid.Column="4"
-                    AutomationProperties.Name="Genişlet"
-                    ToolTipService.ToolTip="Ağacı belirli bir düzeye kadar aç ya da hepsini kapat">
+                    AutomationProperties.Name="{services:T Key='Genişlet'}"
+                    ToolTipService.ToolTip="{services:T Key='Ağacı belirli bir düzeye kadar aç ya da hepsini kapat'}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontSize="14" Glyph="&#xE8FD;" />
-                        <TextBlock Text="Genişlet" />
+                        <TextBlock Text="{services:T Key='Genişlet'}" />
                     </StackPanel>
                     <DropDownButton.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
                             <MenuFlyoutItem
                                 Command="{x:Bind ViewModel.ExpandToLevelCommand}"
                                 CommandParameter="1"
-                                Text="1 düzey" />
+                                Text="{services:T Key='1 düzey'}" />
                             <MenuFlyoutItem
                                 Command="{x:Bind ViewModel.ExpandToLevelCommand}"
                                 CommandParameter="2"
-                                Text="2 düzey" />
+                                Text="{services:T Key='2 düzey'}" />
                             <MenuFlyoutItem
                                 Command="{x:Bind ViewModel.ExpandToLevelCommand}"
                                 CommandParameter="3"
-                                Text="3 düzey" />
+                                Text="{services:T Key='3 düzey'}" />
                             <MenuFlyoutItem
                                 Command="{x:Bind ViewModel.ExpandToLevelCommand}"
                                 CommandParameter="4"
-                                Text="4 düzey" />
+                                Text="{services:T Key='4 düzey'}" />
                             <MenuFlyoutSeparator />
-                            <MenuFlyoutItem Command="{x:Bind ViewModel.CollapseAllCommand}" Text="Tümünü daralt" />
+                            <MenuFlyoutItem Command="{x:Bind ViewModel.CollapseAllCommand}" Text="{services:T Key='Tümünü daralt'}" />
                         </MenuFlyout>
                     </DropDownButton.Flyout>
                 </DropDownButton>
                 <DropDownButton
                     Grid.Column="5"
-                    AutomationProperties.Name="Dışa aktar"
-                    ToolTipService.ToolTip="CSV ya da tarama dosyası olarak kaydet">
+                    AutomationProperties.Name="{services:T Key='Dışa aktar'}"
+                    ToolTipService.ToolTip="{services:T Key='CSV ya da tarama dosyası olarak kaydet'}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontSize="14" Glyph="&#xEDE1;" />
-                        <TextBlock Text="Dışa aktar" />
+                        <TextBlock Text="{services:T Key='Dışa aktar'}" />
                     </StackPanel>
                     <DropDownButton.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <MenuFlyoutItem Command="{x:Bind ViewModel.ExportAllCommand}" Text="Tüm ağaç (CSV)" />
-                            <MenuFlyoutItem Command="{x:Bind ViewModel.ExportSelectedCommand}" Text="Seçili klasör ve altı (CSV)" />
-                            <MenuFlyoutItem Command="{x:Bind ViewModel.ExportLevelCommand}" Text="Seçili klasörün içeriği (CSV, tek düzey)" />
+                            <MenuFlyoutItem Command="{x:Bind ViewModel.ExportAllCommand}" Text="{services:T Key='Tüm ağaç (CSV)'}" />
+                            <MenuFlyoutItem Command="{x:Bind ViewModel.ExportSelectedCommand}" Text="{services:T Key='Seçili klasör ve altı (CSV)'}" />
+                            <MenuFlyoutItem Command="{x:Bind ViewModel.ExportLevelCommand}" Text="{services:T Key='Seçili klasörün içeriği (CSV, tek düzey)'}" />
                             <MenuFlyoutSeparator />
-                            <MenuFlyoutItem Command="{x:Bind ViewModel.SaveSnapshotCommand}" Text="Tarama dosyası (.boyut)" />
+                            <MenuFlyoutItem Command="{x:Bind ViewModel.SaveSnapshotCommand}" Text="{services:T Key='Tarama dosyası (.boyut)'}" />
                         </MenuFlyout>
                     </DropDownButton.Flyout>
                 </DropDownButton>
                 <ToggleButton
                     Grid.Column="6"
-                    AutomationProperties.Name="Ayrıntı bölmesi"
+                    AutomationProperties.Name="{services:T Key='Ayrıntı bölmesi'}"
                     IsChecked="{x:Bind ViewModel.ShowDetails, Mode=TwoWay}"
-                    ToolTipService.ToolTip="Ayrıntı bölmesini göster / gizle">
+                    ToolTipService.ToolTip="{services:T Key='Ayrıntı bölmesini göster / gizle'}">
                     <FontIcon FontSize="14" Glyph="&#xE8A0;" />
                 </ToggleButton>
                 <SplitButton
                     Grid.Column="7"
-                    AutomationProperties.Name="Güncelle"
+                    AutomationProperties.Name="{services:T Key='Güncelle'}"
                     Command="{x:Bind ViewModel.RefreshCommand}"
                     IsEnabled="{x:Bind services:Ui.Not(ViewModel.Session.IsScanning), Mode=OneWay}"
-                    ToolTipService.ToolTip="Yalnızca değişen klasörleri NTFS değişiklik günlüğüyle güncelle (F5); mümkün değilse baştan tarar">
+                    ToolTipService.ToolTip="{services:T Key='Yalnızca değişen klasörleri NTFS değişiklik günlüğüyle güncelle (F5); mümkün değilse baştan tarar'}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontSize="14" Glyph="&#xE72C;" />
-                        <TextBlock Text="Güncelle" />
+                        <TextBlock Text="{services:T Key='Güncelle'}" />
                     </StackPanel>
                     <SplitButton.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <MenuFlyoutItem Command="{x:Bind ViewModel.RescanCommand}" Text="Baştan tara" />
-                            <MenuFlyoutItem Command="{x:Bind ViewModel.RescanSelectedCommand}" Text="Yalnızca seçili klasörü tara" />
+                            <MenuFlyoutItem Command="{x:Bind ViewModel.RescanCommand}" Text="{services:T Key='Baştan tara'}" />
+                            <MenuFlyoutItem Command="{x:Bind ViewModel.RescanSelectedCommand}" Text="{services:T Key='Yalnızca seçili klasörü tara'}" />
                         </MenuFlyout>
                     </SplitButton.Flyout>
                 </SplitButton>
@@ -254,10 +254,10 @@
                             <TextBox
                                 x:Name="TreeFilterBox"
                                 MinHeight="28"
-                                AutomationProperties.Name="Ağaç filtresi"
+                                AutomationProperties.Name="{services:T Key='Ağaç filtresi'}"
                                 FontSize="12"
                                 IsSpellCheckEnabled="False"
-                                PlaceholderText="Ağaçta filtrele… (ör. node_modules, *.mp4;*.mkv)"
+                                PlaceholderText="{services:T Key='Ağaçta filtrele… (ör. node_modules, *.mp4;*.mkv)'}"
                                 Text="{x:Bind ViewModel.FilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock
                                 Grid.Column="1"
@@ -268,28 +268,28 @@
                             <ToggleButton
                                 Grid.Column="2"
                                 Padding="8,4"
-                                AutomationProperties.Name="Yalnızca klasörler"
-                                Content="Klasörler"
+                                AutomationProperties.Name="{services:T Key='Yalnızca klasörler'}"
+                                Content="{services:T Key='Klasörler'}"
                                 FontSize="12"
                                 IsChecked="{x:Bind ViewModel.FoldersOnly, Mode=TwoWay}"
-                                ToolTipService.ToolTip="Yalnızca klasörleri göster" />
+                                ToolTipService.ToolTip="{services:T Key='Yalnızca klasörleri göster'}" />
                             <ToggleButton
                                 Grid.Column="3"
                                 Padding="8,4"
-                                AutomationProperties.Name="Boşları gizle"
-                                Content="Dolu"
+                                AutomationProperties.Name="{services:T Key='Boşları gizle'}"
+                                Content="{services:T Key='Dolu'}"
                                 FontSize="12"
                                 IsChecked="{x:Bind ViewModel.HideEmpty, Mode=TwoWay}"
-                                ToolTipService.ToolTip="Boş klasör ve 0 baytlık dosyaları gizle" />
+                                ToolTipService.ToolTip="{services:T Key='Boş klasör ve 0 baytlık dosyaları gizle'}" />
                             <Button
                                 Grid.Column="4"
                                 Width="28"
                                 Height="28"
                                 Padding="0"
-                                AutomationProperties.Name="Filtreyi temizle"
+                                AutomationProperties.Name="{services:T Key='Filtreyi temizle'}"
                                 Command="{x:Bind ViewModel.ClearFilterCommand}"
                                 Style="{StaticResource SubtleButtonStyle}"
-                                ToolTipService.ToolTip="Filtreyi temizle"
+                                ToolTipService.ToolTip="{services:T Key='Filtreyi temizle'}"
                                 Visibility="{x:Bind ViewModel.HasActiveFilter, Mode=OneWay}">
                                 <FontIcon FontSize="12" Glyph="&#xE711;" />
                             </Button>
@@ -322,12 +322,12 @@
                                         Opacity="{x:Bind Opacity}">
                                         <Grid.ContextFlyout>
                                             <MenuFlyout Opening="OnRowMenuOpening">
-                                                <MenuFlyoutItem Click="OnRevealClick" Text="Gezgin'de göster">
+                                                <MenuFlyoutItem Click="OnRevealClick" Text="{services:T Key='Gezgin’de göster'}">
                                                     <MenuFlyoutItem.Icon>
                                                         <FontIcon Glyph="&#xE838;" />
                                                     </MenuFlyoutItem.Icon>
                                                 </MenuFlyoutItem>
-                                                <MenuFlyoutItem Click="OnOpenClick" Text="Aç">
+                                                <MenuFlyoutItem Click="OnOpenClick" Text="{services:T Key='Aç'}">
                                                     <MenuFlyoutItem.Icon>
                                                         <FontIcon Glyph="&#xE8E5;" />
                                                     </MenuFlyoutItem.Icon>
@@ -335,22 +335,22 @@
                                                 <MenuFlyoutItem
                                                     Click="OnCopyPathClick"
                                                     KeyboardAcceleratorTextOverride="Ctrl+C"
-                                                    Text="Yolu kopyala">
+                                                    Text="{services:T Key='Yolu kopyala'}">
                                                     <MenuFlyoutItem.Icon>
                                                         <FontIcon Glyph="&#xE8C8;" />
                                                     </MenuFlyoutItem.Icon>
                                                 </MenuFlyoutItem>
-                                                <MenuFlyoutItem Click="OnTerminalClick" Text="Terminalde aç">
+                                                <MenuFlyoutItem Click="OnTerminalClick" Text="{services:T Key='Terminalde aç'}">
                                                     <MenuFlyoutItem.Icon>
                                                         <FontIcon Glyph="&#xE756;" />
                                                     </MenuFlyoutItem.Icon>
                                                 </MenuFlyoutItem>
-                                                <MenuFlyoutItem Click="OnSearchHereClick" Text="Bu klasörde ara">
+                                                <MenuFlyoutItem Click="OnSearchHereClick" Text="{services:T Key='Bu klasörde ara'}">
                                                     <MenuFlyoutItem.Icon>
                                                         <FontIcon Glyph="&#xE721;" />
                                                     </MenuFlyoutItem.Icon>
                                                 </MenuFlyoutItem>
-                                                <MenuFlyoutItem Click="OnRescanHereClick" Text="Yalnızca bu klasörü tara">
+                                                <MenuFlyoutItem Click="OnRescanHereClick" Text="{services:T Key='Yalnızca bu klasörü tara'}">
                                                     <MenuFlyoutItem.Icon>
                                                         <FontIcon Glyph="&#xE72C;" />
                                                     </MenuFlyoutItem.Icon>
@@ -359,7 +359,7 @@
                                                 <MenuFlyoutItem
                                                     Click="OnRecycleClick"
                                                     KeyboardAcceleratorTextOverride="Del"
-                                                    Text="Geri Dönüşüm'e taşı">
+                                                    Text="{services:T Key='Geri Dönüşüm’e taşı'}">
                                                     <MenuFlyoutItem.Icon>
                                                         <FontIcon Glyph="&#xE74D;" />
                                                     </MenuFlyoutItem.Icon>
@@ -464,16 +464,16 @@
                             <Button
                                 Grid.Column="1"
                                 Click="OnCopySelectedPathsClick"
-                                Content="Yolları kopyala" />
+                                Content="{services:T Key='Yolları kopyala'}" />
                             <Button
                                 Grid.Column="2"
                                 Click="OnRecycleMultiClick"
-                                Content="Geri Dönüşüm'e taşı" />
+                                Content="{services:T Key='Geri Dönüşüm’e taşı'}" />
                             <Button
                                 Grid.Column="3"
                                 Click="OnClearSelectionClick"
                                 Style="{StaticResource SubtleButtonStyle}"
-                                ToolTipService.ToolTip="Seçimi temizle">
+                                ToolTipService.ToolTip="{services:T Key='Seçimi temizle'}">
                                 <FontIcon FontSize="12" Glyph="&#xE711;" />
                             </Button>
                         </Grid>
@@ -547,11 +547,11 @@
                             Grid.Row="1"
                             Margin="8,0"
                             SelectionChanged="OnDetailsTabChanged">
-                            <SelectorBarItem Text="Harita" />
-                            <SelectorBarItem Text="İçerik" />
-                            <SelectorBarItem Text="Türler" />
-                            <SelectorBarItem Text="Dosyalar" />
-                            <SelectorBarItem Text="Bilgi" />
+                            <SelectorBarItem Text="{services:T Key='Harita'}" />
+                            <SelectorBarItem Text="{services:T Key='İçerik'}" />
+                            <SelectorBarItem Text="{services:T Key='Türler'}" />
+                            <SelectorBarItem Text="{services:T Key='Dosyalar'}" />
+                            <SelectorBarItem Text="{services:T Key='Bilgi'}" />
                         </SelectorBar>
 
                         <!-- The folder the tabs describe -->
@@ -595,7 +595,7 @@
                                     </Grid.ColumnDefinitions>
                                     <ComboBox
                                         MinWidth="150"
-                                        AutomationProperties.Name="Harita renklendirme"
+                                        AutomationProperties.Name="{services:T Key='Harita renklendirme'}"
                                         FontSize="12"
                                         ItemsSource="{x:Bind ViewModel.TreemapColorModes}"
                                         SelectedIndex="{x:Bind ViewModel.TreemapColorMode, Mode=TwoWay}" />
@@ -608,15 +608,15 @@
                                         Visibility="{x:Bind ViewModel.IsAgeColorMode, Mode=OneWay}">
                                         <StackPanel Orientation="Horizontal" Spacing="4">
                                             <Border Width="8" Height="8" Background="#F3A678" CornerRadius="2" />
-                                            <TextBlock Style="{StaticResource CardLabel}" Text="Yeni" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Yeni'}" />
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" Spacing="4">
                                             <Border Width="8" Height="8" Background="#9BD1A6" CornerRadius="2" />
-                                            <TextBlock Style="{StaticResource CardLabel}" Text="6 ay" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='6 ay'}" />
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" Spacing="4">
                                             <Border Width="8" Height="8" Background="#B8C3CE" CornerRadius="2" />
-                                            <TextBlock Style="{StaticResource CardLabel}" Text="Eski" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Eski'}" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Grid>
@@ -712,7 +712,7 @@
                             <ScrollViewer Visibility="{x:Bind services:Ui.Tab(ViewModel.DetailsTab, 2), Mode=OneWay}">
                                 <StackPanel Padding="10,4,10,16" Spacing="8">
                                     <Grid Padding="6,0">
-                                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Dosya türleri" />
+                                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{services:T Key='Dosya türleri'}" />
                                         <TextBlock
                                             HorizontalAlignment="Right"
                                             Style="{StaticResource CardLabel}"
@@ -731,7 +731,7 @@
                                                     Click="OnTypeRowClick"
                                                     Style="{StaticResource SubtleButtonStyle}"
                                                     Tag="{x:Bind QueryToken}"
-                                                    ToolTipService.ToolTip="Bu türdeki dosyaları Gelişmiş Arama'da göster">
+                                                    ToolTipService.ToolTip="{services:T Key='Bu türdeki dosyaları Gelişmiş Arama’da göster'}">
                                                     <Grid ColumnSpacing="10" RowSpacing="4">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto" />
@@ -779,7 +779,7 @@
                                     <TextBlock
                                         Margin="6,8,6,0"
                                         Style="{StaticResource BodyStrongTextBlockStyle}"
-                                        Text="Uzantılar" />
+                                        Text="{services:T Key='Uzantılar'}" />
                                     <ItemsRepeater ItemsSource="{x:Bind ViewModel.Extensions}">
                                         <ItemsRepeater.Layout>
                                             <StackLayout Spacing="2" />
@@ -794,7 +794,7 @@
                                                     IsEnabled="{x:Bind services:Ui.HasText(QueryToken)}"
                                                     Style="{StaticResource SubtleButtonStyle}"
                                                     Tag="{x:Bind QueryToken}"
-                                                    ToolTipService.ToolTip="Bu uzantıdaki dosyaları Gelişmiş Arama'da göster">
+                                                    ToolTipService.ToolTip="{services:T Key='Bu uzantıdaki dosyaları Gelişmiş Arama’da göster'}">
                                                     <Grid ColumnSpacing="10">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="72" />
@@ -829,7 +829,7 @@
                                     <TextBlock
                                         Margin="6,4,6,0"
                                         Style="{StaticResource CardLabel}"
-                                        Text="Bir türe veya uzantıya tıklayarak bu klasörde arayın."
+                                        Text="{services:T Key='Bir türe veya uzantıya tıklayarak bu klasörde arayın.'}"
                                         TextWrapping="Wrap" />
                                 </StackPanel>
                             </ScrollViewer>
@@ -852,23 +852,23 @@
                                             <Grid Padding="0,4" ColumnSpacing="10">
                                                 <Grid.ContextFlyout>
                                                     <MenuFlyout Opening="OnLargestMenuOpening">
-                                                        <MenuFlyoutItem Click="OnLargestShowInTreeClick" Text="Ağaçta göster">
+                                                        <MenuFlyoutItem Click="OnLargestShowInTreeClick" Text="{services:T Key='Ağaçta göster'}">
                                                             <MenuFlyoutItem.Icon>
                                                                 <FontIcon Glyph="&#xE8B7;" />
                                                             </MenuFlyoutItem.Icon>
                                                         </MenuFlyoutItem>
-                                                        <MenuFlyoutItem Click="OnLargestRevealClick" Text="Gezgin'de göster">
+                                                        <MenuFlyoutItem Click="OnLargestRevealClick" Text="{services:T Key='Gezgin’de göster'}">
                                                             <MenuFlyoutItem.Icon>
                                                                 <FontIcon Glyph="&#xE838;" />
                                                             </MenuFlyoutItem.Icon>
                                                         </MenuFlyoutItem>
-                                                        <MenuFlyoutItem Click="OnLargestCopyClick" Text="Yolu kopyala">
+                                                        <MenuFlyoutItem Click="OnLargestCopyClick" Text="{services:T Key='Yolu kopyala'}">
                                                             <MenuFlyoutItem.Icon>
                                                                 <FontIcon Glyph="&#xE8C8;" />
                                                             </MenuFlyoutItem.Icon>
                                                         </MenuFlyoutItem>
                                                         <MenuFlyoutSeparator />
-                                                        <MenuFlyoutItem Click="OnLargestRecycleClick" Text="Geri Dönüşüm'e taşı">
+                                                        <MenuFlyoutItem Click="OnLargestRecycleClick" Text="{services:T Key='Geri Dönüşüm’e taşı'}">
                                                             <MenuFlyoutItem.Icon>
                                                                 <FontIcon Glyph="&#xE74D;" />
                                                             </MenuFlyoutItem.Icon>
@@ -908,7 +908,7 @@
                                     Grid.Row="1"
                                     Margin="16,4,16,10"
                                     Style="{StaticResource CardLabel}"
-                                    Text="Bu klasörün altındaki en büyük 100 dosya. Çift tık: ağaçta göster, sağ tık: diğer işlemler."
+                                    Text="{services:T Key='Bu klasörün altındaki en büyük 100 dosya. Çift tık: ağaçta göster, sağ tık: diğer işlemler.'}"
                                     TextWrapping="Wrap" />
                             </Grid>
 
@@ -928,39 +928,39 @@
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
                                         <StackPanel>
-                                            <TextBlock Style="{StaticResource CardLabel}" Text="Boyut" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Boyut'}" />
                                             <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.SelectedSize, Mode=OneWay}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1">
-                                            <TextBlock Style="{StaticResource CardLabel}" Text="Diskte kapladığı" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Diskte kapladığı'}" />
                                             <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.SelectedAllocated, Mode=OneWay}" />
                                         </StackPanel>
                                         <StackPanel Grid.Row="1">
-                                            <TextBlock Style="{StaticResource CardLabel}" Text="Dosya" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Dosya##sayı'}" />
                                             <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.SelectedFiles, Mode=OneWay}" />
                                         </StackPanel>
                                         <StackPanel Grid.Row="1" Grid.Column="1">
-                                            <TextBlock Style="{StaticResource CardLabel}" Text="Alt klasör" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Alt klasör'}" />
                                             <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.SelectedFolders, Mode=OneWay}" />
                                         </StackPanel>
                                         <StackPanel Grid.Row="2">
-                                            <TextBlock Style="{StaticResource CardLabel}" Text="Üst klasördeki payı" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Üst klasördeki payı'}" />
                                             <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.SelectedParentShare, Mode=OneWay}" />
                                         </StackPanel>
                                         <StackPanel Grid.Row="2" Grid.Column="1">
-                                            <TextBlock Style="{StaticResource CardLabel}" Text="Disk kapasitesindeki payı" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Disk kapasitesindeki payı'}" />
                                             <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.SelectedDiskShare, Mode=OneWay}" />
                                         </StackPanel>
                                         <StackPanel Grid.Row="3">
-                                            <TextBlock Style="{StaticResource CardLabel}" Text="Tür" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Tür'}" />
                                             <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.SelectedKind, Mode=OneWay}" />
                                         </StackPanel>
                                         <StackPanel Grid.Row="3" Grid.Column="1">
-                                            <TextBlock Style="{StaticResource CardLabel}" Text="Değiştirilme" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Değiştirilme'}" />
                                             <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.SelectedModified, Mode=OneWay}" />
                                         </StackPanel>
                                         <StackPanel Grid.Row="4" Grid.ColumnSpan="2">
-                                            <TextBlock Style="{StaticResource CardLabel}" Text="Öznitelikler" />
+                                            <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Öznitelikler'}" />
                                             <TextBlock
                                                 Style="{StaticResource BodyStrongTextBlockStyle}"
                                                 Text="{x:Bind ViewModel.SelectedAttributes, Mode=OneWay}"
@@ -969,7 +969,7 @@
                                     </Grid>
 
                                     <StackPanel Spacing="4">
-                                        <TextBlock Style="{StaticResource CardLabel}" Text="Konum" />
+                                        <TextBlock Style="{StaticResource CardLabel}" Text="{services:T Key='Konum'}" />
                                         <TextBlock
                                             IsTextSelectionEnabled="True"
                                             FontFamily="{StaticResource MonoFont}"
@@ -986,7 +986,7 @@
                                             Style="{StaticResource SubtleButtonStyle}">
                                             <StackPanel Orientation="Horizontal" Spacing="12">
                                                 <FontIcon FontSize="14" Glyph="&#xE838;" />
-                                                <TextBlock Text="Gezgin'de göster" />
+                                                <TextBlock Text="{services:T Key='Gezgin’de göster'}" />
                                             </StackPanel>
                                         </Button>
                                         <Button
@@ -996,7 +996,7 @@
                                             Style="{StaticResource SubtleButtonStyle}">
                                             <StackPanel Orientation="Horizontal" Spacing="12">
                                                 <FontIcon FontSize="14" Glyph="&#xE8E5;" />
-                                                <TextBlock Text="Aç" />
+                                                <TextBlock Text="{services:T Key='Aç'}" />
                                             </StackPanel>
                                         </Button>
                                         <Button
@@ -1006,7 +1006,7 @@
                                             Style="{StaticResource SubtleButtonStyle}">
                                             <StackPanel Orientation="Horizontal" Spacing="12">
                                                 <FontIcon FontSize="14" Glyph="&#xE8C8;" />
-                                                <TextBlock Text="Yolu kopyala (Ctrl+C)" />
+                                                <TextBlock Text="{services:T Key='Yolu kopyala (Ctrl+C)'}" />
                                             </StackPanel>
                                         </Button>
                                         <Button
@@ -1016,7 +1016,7 @@
                                             Style="{StaticResource SubtleButtonStyle}">
                                             <StackPanel Orientation="Horizontal" Spacing="12">
                                                 <FontIcon FontSize="14" Glyph="&#xE756;" />
-                                                <TextBlock Text="Terminalde aç" />
+                                                <TextBlock Text="{services:T Key='Terminalde aç'}" />
                                             </StackPanel>
                                         </Button>
                                         <Button
@@ -1026,7 +1026,7 @@
                                             Style="{StaticResource SubtleButtonStyle}">
                                             <StackPanel Orientation="Horizontal" Spacing="12">
                                                 <FontIcon FontSize="14" Glyph="&#xE721;" />
-                                                <TextBlock Text="Bu klasörde ara" />
+                                                <TextBlock Text="{services:T Key='Bu klasörde ara'}" />
                                             </StackPanel>
                                         </Button>
                                         <Button
@@ -1040,7 +1040,7 @@
                                                     FontSize="14"
                                                     Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                                                     Glyph="&#xE74D;" />
-                                                <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="Geri Dönüşüm'e taşı (Del)" />
+                                                <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{services:T Key='Geri Dönüşüm’e taşı (Del)'}" />
                                             </StackPanel>
                                         </Button>
                                     </StackPanel>

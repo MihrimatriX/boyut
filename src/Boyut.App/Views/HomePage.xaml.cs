@@ -1,4 +1,5 @@
 using Boyut.App.ViewModels;
+using Boyut.Core.Localization;
 using Boyut.Core.Persistence;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -32,7 +33,7 @@ public sealed partial class HomePage : Page, IRefreshable
         if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
         e.Handled = true;
         e.AcceptedOperation = DataPackageOperation.Link;
-        e.DragUIOverride.Caption = "Boyut ile analiz et";
+        e.DragUIOverride.Caption = L.T("Boyut ile analiz et");
         DropOutline.StrokeThickness = 3;
     }
 

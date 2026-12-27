@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Boyut.App.Controls;
 using Boyut.App.Services;
 using Boyut.Core.Analysis;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 using Boyut.Core.Persistence;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -17,7 +18,7 @@ public sealed partial class ChangesViewModel : ObservableObject
     private const int MaxChildren = 300;
     private const int MaxDiffTiles = 50;
     private const int MaxInnerDiffTiles = 20;
-    private const string DefaultMapHint = "Alan = değişim büyüklüğü (|fark|). Turuncu: büyüdü, yeşil: küçüldü. Tıklayınca ilgili öğeye gider.";
+    private static string DefaultMapHint => L.T("Alan = değişim büyüklüğü (|fark|). Turuncu: büyüdü, yeşil: küçüldü. Tıklayınca ilgili öğeye gider.");
 
     private SnapshotDiff? diff;
     private IReadOnlyList<DiffEntry> growthChain = [];
@@ -38,13 +39,13 @@ public sealed partial class ChangesViewModel : ObservableObject
     public ScanSession Session => ScanSession.Current;
 
     public GridColumns Columns { get; } = new("changes", "delta", true,
-        new GridColumn("name", "Ad") { MinWidth = 200 },
-        new GridColumn("old", "Önce", 96) { AlignRight = true, DescendingFirst = true, Priority = 1 },
-        new GridColumn("new", "Sonra", 96) { AlignRight = true, DescendingFirst = true, Priority = 2 },
-        new GridColumn("delta", "Fark", 108) { AlignRight = true, DescendingFirst = true, Priority = 4 },
-        new GridColumn("kind", "Durum", 68) { Priority = 3 });
+        new GridColumn("name", L.T("Ad")) { MinWidth = 200 },
+        new GridColumn("old", L.T("Önce"), 96) { AlignRight = true, DescendingFirst = true, Priority = 1 },
+        new GridColumn("new", L.T("Sonra"), 96) { AlignRight = true, DescendingFirst = true, Priority = 2 },
+        new GridColumn("delta", L.T("Fark"), 108) { AlignRight = true, DescendingFirst = true, Priority = 4 },
+        new GridColumn("kind", L.T("Durum"), 68) { Priority = 3 });
 
-    public IReadOnlyList<string> FilterModes { get; } = ["Tümü", "Büyüyenler (+)", "Yeni eklenenler", "Küçülen / Silinenler (−)"];
+    public IReadOnlyList<string> FilterModes { get; } = [L.T("Tümü"), L.T("Büyüyenler (+)"), L.T("Yeni eklenenler"), L.T("Küçülen / Silinenler (−)")];
 
     public ObservableCollection<string> Roots { get; } = [];
     public ObservableCollection<SnapshotChoice> Snapshots { get; } = [];
@@ -111,10 +112,16 @@ public sealed partial class ChangesViewModel : ObservableObject
 
     // ---- choosing what to compare -----------------------------------------------------------
 
+    /// <summary>Root of the active scan when the page last looked; a new one replaces the root picked before it.</summary>
+    private string? followedRoot;
+
     public async void Refresh()
     {
         var roots = await Task.Run(() => SettingsStore.History.ListRoots());
-        string? wanted = Session.PendingChangesRoot ?? SelectedRoot ?? Session.Index?.Metadata.RootPath;
+        string? active = Session.Index?.Metadata.RootPath;
+        bool newScan = active is not null && !SameRoot(active, followedRoot);
+        followedRoot = active;
+        string? wanted = Session.PendingChangesRoot ?? (newScan ? active : SelectedRoot ?? active);
         Session.PendingChangesRoot = null;
 
         suppress = true;
@@ -127,7 +134,7 @@ public sealed partial class ChangesViewModel : ObservableObject
         {
             TrendPoints = null;
             OnPropertyChanged(nameof(HasTrend));
-            Show("Henüz kaydedilmiş tarama yok. Bir sürücüyü ya da klasörü tarayın; sonraki taramada değişimler burada görünür.");
+            Show(L.T("Henüz kaydedilmiş tarama yok. Bir sürücüyü ya da klasörü tarayın; sonraki taramada değişimler burada görünür."));
             return;
         }
         if (SelectedRoot == pick) await LoadSnapshotsAsync(pick); // same root: still pick up new scans
@@ -183,11 +190,11 @@ public sealed partial class ChangesViewModel : ObservableObject
         if (Before is not { } before || After is not { } after)
         {
             Show(Snapshots.Count < 2
-                ? "Bu klasörün yalnızca bir taraması var. Bir süre sonra yeniden tarayın (ya da Ayarlar'dan arka plan taramasını açın); farklar burada listelenir."
-                : "Karşılaştırmak için iki tarama seçin.");
+                ? L.T("Bu klasörün yalnızca bir taraması var. Bir süre sonra yeniden tarayın (ya da Ayarlar'dan arka plan taramasını açın); farklar burada listelenir.")
+                : L.T("Karşılaştırmak için iki tarama seçin."));
             return;
         }
-        if (before.Entry.File == after.Entry.File) { Show("Aynı tarama iki kez seçildi."); return; }
+        if (before.Entry.File == after.Entry.File) { Show(L.T("Aynı tarama iki kez seçildi.")); return; }
 
         // Always older → newer, whichever way round the user picked them.
         if (before.Entry.ScannedAtUtc > after.Entry.ScannedAtUtc) (before, after) = (after, before);
@@ -216,11 +223,11 @@ public sealed partial class ChangesViewModel : ObservableObject
             var d = result.Diff;
             TotalDeltaText = Ui.SignedSize(d.TotalDelta);
             TotalDeltaColor = Ui.DeltaColor(d.TotalDelta);
-            FilesDeltaText = Ui.SignedCount(d.FileCountDelta) + " dosya";
+            FilesDeltaText = Ui.SignedCount(d.FileCountDelta) + L.T(" dosya");
             FreeDeltaText = d.FreeSpaceDelta is { } free ? Ui.SignedSize(free) : "—";
             SpanText = Span(after.Entry.ScannedAtUtc - before.Entry.ScannedAtUtc);
             GrowthText = growthChain.Count > 1
-                ? $"Büyümenin çoğu burada: {d.FullPath(growthChain[^1])} ({Ui.SignedSize(d.Delta(growthChain[^1]))})"
+                ? L.F($"Büyümenin çoğu burada: {d.FullPath(growthChain[^1])} ({Ui.SignedSize(d.Delta(growthChain[^1]))})")
                 : "";
 
             HasDiff = true;
@@ -229,7 +236,7 @@ public sealed partial class ChangesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or EndOfStreamException or ArgumentException)
         {
-            if (mine == version) Show("Taramalar karşılaştırılamadı: " + ex.Message);
+            if (mine == version) Show(L.T("Taramalar karşılaştırılamadı: ") + ex.Message);
         }
         finally
         {
@@ -262,9 +269,9 @@ public sealed partial class ChangesViewModel : ObservableObject
     }
 
     private static string Span(TimeSpan span) =>
-        span.TotalHours < 1 ? $"{(int)span.TotalMinutes} dakika" :
-        span.TotalDays < 1 ? $"{(int)span.TotalHours} saat" :
-        $"{(int)span.TotalDays} gün";
+        span.TotalHours < 1 ? L.F($"{(int)span.TotalMinutes} dakika") :
+        span.TotalDays < 1 ? L.F($"{(int)span.TotalHours} saat") :
+        L.F($"{(int)span.TotalDays} gün");
 
     private static bool SameRoot(string a, string? b) =>
         b is not null && string.Equals(a.TrimEnd('\\', '/'), b.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
@@ -286,7 +293,7 @@ public sealed partial class ChangesViewModel : ObservableObject
             NewText = kind == ChangeKind.Removed ? "—" : Ui.Size(d.NewSize(e)),
             DeltaText = Ui.SignedSize(delta),
             DeltaColor = Ui.DeltaColor(delta),
-            KindText = kind switch { ChangeKind.Added => "Yeni", ChangeKind.Removed => "Silindi", _ => "" },
+            KindText = kind switch { ChangeKind.Added => L.T("Yeni"), ChangeKind.Removed => L.T("Silindi"), _ => "" },
             Glyph = e.NewNode == FileIndex.RootNode ? Ui.GlyphDrive : isDir ? Ui.GlyphFolder : Ui.GlyphFile,
             GlyphColor = isDir ? Ui.Hex("#E3A82E") : Ui.Hex("#8FA6BA"),
             HasChildren = !flat && isDir,
@@ -306,8 +313,8 @@ public sealed partial class ChangesViewModel : ObservableObject
             var found = Sorted(diff.FindEntries(SearchText, ActiveFilter, maxResults: MaxChildren));
             foreach (var entry in found) Rows.Add(CreateRow(entry, 0, flat: true));
             StatusText = Rows.Count == 0
-                ? $"“{SearchText.Trim()}” için değişim bulunamadı."
-                : $"{Ui.Count(Rows.Count)} eşleşen değişim";
+                ? L.F($"“{SearchText.Trim()}” için değişim bulunamadı.")
+                : L.F($"{Ui.Count(Rows.Count)} eşleşen değişim");
             SelectedRow = Rows.FirstOrDefault();
             UpdateMap(SnapshotDiff.Root);
             return;
@@ -323,7 +330,7 @@ public sealed partial class ChangesViewModel : ObservableObject
         }
 
         StatusText = Rows.Count == 1
-            ? (ActiveFilter == DiffFilter.All ? "İki tarama arasında boyut farkı yok." : "Bu filtreye uyan değişim yok.")
+            ? (ActiveFilter == DiffFilter.All ? L.T("İki tarama arasında boyut farkı yok.") : L.T("Bu filtreye uyan değişim yok."))
             : "";
 
         SelectedRow = Rows.FirstOrDefault(r => !r.IsMore && r.Entry == selected) ?? Rows.FirstOrDefault();
@@ -351,7 +358,7 @@ public sealed partial class ChangesViewModel : ObservableObject
             Rows.Insert(at, new DiffRow(this)
             {
                 Depth = row.Depth + 1,
-                Name = $"… {Ui.Count(kids.Count - MaxChildren)} değişiklik daha",
+                Name = L.F($"… {Ui.Count(kids.Count - MaxChildren)} değişiklik daha"),
                 DeltaText = Ui.SignedSize(rest),
                 DeltaColor = Ui.DeltaColor(rest),
                 Glyph = Ui.GlyphMore,
@@ -425,7 +432,7 @@ public sealed partial class ChangesViewModel : ObservableObject
         if (diff is null) { DiffTiles = null; MapCaption = ""; return; }
         mapFolder = folder;
         var kids = diff.Children(folder, ActiveFilter);
-        MapCaption = $"{diff.Name(folder)} · {Ui.Count(kids.Count)} değişen öğe · {Ui.SignedSize(diff.Delta(folder))}";
+        MapCaption = L.F($"{diff.Name(folder)} · {Ui.Count(kids.Count)} değişen öğe · {Ui.SignedSize(diff.Delta(folder))}");
         MapHoverText = DefaultMapHint;
         DiffTiles = BuildDiffTiles(folder, MaxDiffTiles, nested: false);
     }
@@ -450,7 +457,7 @@ public sealed partial class ChangesViewModel : ObservableObject
             bool isDir = d.IsDirectory(child);
             Color color = Ui.DiffTileColor(delta, kind != ChangeKind.Changed);
             if (nested) color = Ui.Tint(color, 0.16);
-            string kindTag = kind switch { ChangeKind.Added => "Yeni", ChangeKind.Removed => "Silindi", _ => "Değişti" };
+            string kindTag = kind switch { ChangeKind.Added => L.T("Yeni"), ChangeKind.Removed => L.T("Silindi"), _ => L.T("Değişti") };
             string detail = $"{kindTag} · {Ui.Size(d.OldSize(child))} → {Ui.Size(d.NewSize(child))}";
 
             tiles.Add(new TreemapTile(
@@ -469,9 +476,9 @@ public sealed partial class ChangesViewModel : ObservableObject
 
         if (restAbs > 0)
         {
-            tiles.Add(new TreemapTile(-1, $"{Ui.Count(restCount)} öğe daha", Ui.SignedSize(restNet), restAbs, Ui.Hex("#C9CED3"), false)
+            tiles.Add(new TreemapTile(-1, L.F($"{Ui.Count(restCount)} öğe daha"), Ui.SignedSize(restNet), restAbs, Ui.Hex("#C9CED3"), false)
             {
-                Detail = "Diğer değişimler",
+                Detail = L.T("Diğer değişimler"),
             });
         }
         return tiles;
@@ -572,7 +579,7 @@ public sealed partial class ChangesViewModel : ObservableObject
 public sealed record SnapshotChoice(HistoryEntry Entry)
 {
     public override string ToString() =>
-        $"{Ui.Date(Entry.ScannedAtUtc)} · {Ui.Size(Entry.Header.TotalSize)} · {(Entry.Header.Metadata.Engine == "mft" ? "MFT" : "Klasör")}";
+        $"{Ui.Date(Entry.ScannedAtUtc)} · {Ui.Size(Entry.Header.TotalSize)} · {(Entry.Header.Metadata.Engine == "mft" ? "MFT" : L.T("Klasör"))}";
 }
 
 public sealed partial class DiffRow(ChangesViewModel owner) : ObservableObject

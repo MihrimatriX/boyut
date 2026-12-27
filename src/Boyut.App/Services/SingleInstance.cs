@@ -1,6 +1,7 @@
 using System.IO.Hashing;
 using System.IO.Pipes;
 using System.Text;
+using Boyut.Platform.Windows;
 
 namespace Boyut.App.Services;
 
@@ -11,11 +12,14 @@ namespace Boyut.App.Services;
 /// </summary>
 public sealed class SingleInstance : IDisposable
 {
-    private readonly Mutex mutex;
+    /// <summary>Passed by a Boyut that restarts itself and is about to exit: wait for it instead of forwarding to it.</summary>
+    public const string RestartedArgument = "--restarted";
+
+    private readonly Mutex? mutex;
     private readonly CancellationTokenSource cts = new();
     private readonly string pipeName;
 
-    private SingleInstance(Mutex mutex, string pipeName)
+    private SingleInstance(Mutex? mutex, string pipeName)
     {
         this.mutex = mutex;
         this.pipeName = pipeName;
@@ -32,36 +36,47 @@ public sealed class SingleInstance : IDisposable
 
     /// <summary>
     /// Returns a live listener if this process is the primary UI instance; returns null if an existing
-    /// instance was already running and received the forwarded arguments.
+    /// instance was already running and received the forwarded arguments. When that instance cannot be reached
+    /// (it runs as administrator, or hangs), this process opens its own window rather than vanish without a word.
     /// </summary>
     public static SingleInstance? TryAcquireOrForward(string[] args)
     {
         string key = InstanceKey();
-        var mutex = new Mutex(initiallyOwned: true, name: @"Local\" + key, out bool createdNew);
-        if (createdNew)
+        Mutex? mutex = null;
+        bool owned = false;
+        try
+        {
+            mutex = new Mutex(initiallyOwned: true, name: @"Local\" + key, out owned);
+            if (!owned) owned = mutex.WaitOne(args.Contains(RestartedArgument) ? TimeSpan.FromSeconds(15) : TimeSpan.Zero);
+        }
+        catch (AbandonedMutexException) { owned = true; } // the previous instance crashed or was killed
+        catch (UnauthorizedAccessException) { }           // it belongs to an instance running as administrator
+
+        if (owned)
         {
             var instance = new SingleInstance(mutex, key);
             instance.StartListening();
             return instance;
         }
 
-        mutex.Dispose();
-        Forward(key, args);
-        return null;
+        mutex?.Dispose();
+        return Forward(key, args) ? null : new SingleInstance(null, key);
     }
 
-    private static void Forward(string pipeName, string[] args)
+    private static bool Forward(string pipeName, string[] args)
     {
         try
         {
             using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.Out, PipeOptions.None);
             client.Connect(timeout: 1500);
+            WindowsShell.AllowForegroundHandoff();
             using var writer = new BinaryWriter(client, Encoding.UTF8, leaveOpen: false);
             writer.Write(args.Length);
             foreach (string arg in args) writer.Write(arg ?? "");
             writer.Flush();
+            return true;
         }
-        catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException) { }
+        catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException) { return false; }
     }
 
     private void StartListening()
@@ -85,14 +100,17 @@ public sealed class SingleInstance : IDisposable
                 ArgumentsReceived?.Invoke(received);
             }
             catch (OperationCanceledException) { break; }
-            catch (Exception ex) when (ex is IOException or EndOfStreamException or UnauthorizedAccessException) { }
+            catch (Exception ex) when (ex is IOException or EndOfStreamException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(250); // the pipe name may be taken for good: do not spin
+            }
         }
     }
 
     public void Dispose()
     {
-        cts.Cancel();
-        cts.Dispose();
+        cts.Cancel(); // not disposed: the listener thread may still ask for its token
+        if (mutex is null) return;
         try { mutex.ReleaseMutex(); } catch (ApplicationException) { }
         mutex.Dispose();
     }

@@ -1,4 +1,5 @@
 using Boyut.App.Services;
+using Boyut.Core.Localization;
 using Boyut.Core.Persistence;
 using Boyut.Platform.Windows;
 using Microsoft.UI.Xaml;
@@ -69,13 +70,12 @@ public partial class App : Application
         // Keep the app alive and tell the user; also leave a trace for bug reports.
         try
         {
-            Directory.CreateDirectory(SettingsStore.Folder);
-            File.AppendAllText(Path.Combine(SettingsStore.Folder, "hata.log"),
+            SettingsStore.AppendLog(Path.Combine(SettingsStore.Folder, "hata.log"),
                 $"{DateTime.Now:O}  {e.Exception}{Environment.NewLine}{Environment.NewLine}");
         }
-        catch (IOException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
 
-        ScanSession.Current.Notice = "Beklenmeyen bir hata oluştu: " + e.Message;
+        ScanSession.Current.Notice = L.T("Beklenmeyen bir hata oluştu: ") + e.Message;
         ScanSession.Current.NoticeIsError = true;
         e.Handled = true;
     }

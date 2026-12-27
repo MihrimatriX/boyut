@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Runtime.InteropServices;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 
 namespace Boyut.Core.Persistence;
@@ -81,9 +82,16 @@ public static class SnapshotSerializer
     }
 
     /// <summary>Metadata and totals only: decompresses a few hundred bytes instead of the whole index.</summary>
+    /// <exception cref="InvalidDataException">The file is damaged or not a snapshot.</exception>
     public static SnapshotHeader ReadHeader(string path)
     {
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096);
+        try { return ReadHeaderCore(file); }
+        catch (Exception ex) when (IsDamage(ex)) { throw new InvalidDataException(L.T("Bozuk tarama dosyası."), ex); }
+    }
+
+    private static SnapshotHeader ReadHeaderCore(FileStream file)
+    {
         int version = ReadVersion(file);
         if (version == 1)
         {
@@ -96,7 +104,18 @@ public static class SnapshotSerializer
         return ReadHeader(reader, version);
     }
 
+    /// <exception cref="InvalidDataException">The data is damaged or not a snapshot.</exception>
     public static FileIndex Load(Stream stream)
+    {
+        try { return LoadCore(stream); }
+        catch (Exception ex) when (IsDamage(ex)) { throw new InvalidDataException(L.T("Bozuk tarama dosyası."), ex); }
+    }
+
+    /// <summary>What the readers below throw on damaged input: bad dates and strings, broken Brotli data, a truncated file, absurd sizes.</summary>
+    private static bool IsDamage(Exception ex) =>
+        ex is ArgumentException or FormatException or InvalidOperationException or OverflowException or EndOfStreamException or OutOfMemoryException;
+
+    private static FileIndex LoadCore(Stream stream)
     {
         int version = ReadVersion(stream);
         using var brotli = new BrotliStream(stream, CompressionMode.Decompress, leaveOpen: true);
@@ -106,7 +125,7 @@ public static class SnapshotSerializer
         int count = reader.ReadInt32();
         int nameChars = reader.ReadInt32();
         int orderLength = reader.ReadInt32();
-        if (count <= 0 || nameChars < 0 || orderLength < 0) throw new InvalidDataException("Bozuk tarama dosyası.");
+        if (count <= 0 || nameChars < 0 || orderLength < 0) throw new InvalidDataException(L.T("Bozuk tarama dosyası."));
 
         var parent = ReadArray<int>(brotli, count);
         var nameStart = ReadArray<int>(brotli, count);
@@ -132,9 +151,9 @@ public static class SnapshotSerializer
     {
         Span<byte> header = stackalloc byte[12];
         stream.ReadExactly(header);
-        if (!header[..8].SequenceEqual(Magic)) throw new InvalidDataException("Bu bir Boyut tarama dosyası değil.");
+        if (!header[..8].SequenceEqual(Magic)) throw new InvalidDataException(L.T("Bu bir Boyut tarama dosyası değil."));
         int version = BitConverter.ToInt32(header[8..]);
-        if (version is < 1 or > Version) throw new InvalidDataException($"Desteklenmeyen tarama dosyası sürümü: {version}.");
+        if (version is < 1 or > Version) throw new InvalidDataException(L.F($"Desteklenmeyen tarama dosyası sürümü: {version}."));
         return version;
     }
 
@@ -173,16 +192,21 @@ public static class SnapshotSerializer
     private static void Validate(int count, int[] parent, int[] nameStart, ushort[] nameLength, int nameChars,
         int[] childStart, int[] childCount, int[] childOrder)
     {
-        if (parent[0] != -1) throw new InvalidDataException("Bozuk tarama dosyası (kök).");
+        if (parent[0] != -1) throw new InvalidDataException(L.T("Bozuk tarama dosyası (kök)."));
         for (int i = 0; i < count; i++)
         {
-            if (i > 0 && (parent[i] < 0 || parent[i] >= i)) throw new InvalidDataException("Bozuk tarama dosyası (üst düğüm).");
-            if (nameStart[i] < 0 || (long)nameStart[i] + nameLength[i] > nameChars) throw new InvalidDataException("Bozuk tarama dosyası (ad).");
+            if (i > 0 && (parent[i] < 0 || parent[i] >= i)) throw new InvalidDataException(L.T("Bozuk tarama dosyası (üst düğüm)."));
+            if (nameStart[i] < 0 || (long)nameStart[i] + nameLength[i] > nameChars) throw new InvalidDataException(L.T("Bozuk tarama dosyası (ad)."));
             if (childStart[i] < 0 || childCount[i] < 0 || (long)childStart[i] + childCount[i] > childOrder.Length)
-                throw new InvalidDataException("Bozuk tarama dosyası (alt düğüm).");
+                throw new InvalidDataException(L.T("Bozuk tarama dosyası (alt düğüm)."));
         }
-        foreach (int c in childOrder)
-            if (c <= 0 || c >= count) throw new InvalidDataException("Bozuk tarama dosyası (sıra).");
+        // Every child must point back at the node that lists it. Together with parent < child this rules out cycles,
+        // which would send tree walks into an endless loop.
+        for (int i = 0; i < count; i++)
+        {
+            foreach (int c in childOrder.AsSpan(childStart[i], childCount[i]))
+                if (c <= 0 || c >= count || parent[c] != i) throw new InvalidDataException(L.T("Bozuk tarama dosyası (sıra)."));
+        }
     }
 
     private static void WriteArray<T>(Stream stream, T[] array) where T : unmanaged =>
@@ -190,9 +214,16 @@ public static class SnapshotSerializer
 
     private static T[] ReadArray<T>(Stream stream, int length) where T : unmanaged
     {
-        var array = GC.AllocateUninitializedArray<T>(length);
-        stream.ReadExactly(MemoryMarshal.AsBytes(array.AsSpan()));
-        return array;
+        // Grow with the data that really arrives: a damaged length must not allocate gigabytes up front.
+        var array = GC.AllocateUninitializedArray<T>(Math.Min(length, 1 << 20));
+        int read = 0;
+        while (true)
+        {
+            stream.ReadExactly(MemoryMarshal.AsBytes(array.AsSpan(read)));
+            read = array.Length;
+            if (read == length) return array;
+            Array.Resize(ref array, (int)Math.Min(length, read * 2L));
+        }
     }
 
     private static void WriteNullable(BinaryWriter writer, string? value)

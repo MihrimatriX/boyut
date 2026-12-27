@@ -1,6 +1,7 @@
 using System.Globalization;
 using Boyut.Core.Analysis;
 using Boyut.Core.Formatting;
+using Boyut.Core.Localization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
@@ -10,27 +11,30 @@ namespace Boyut.App.Services;
 /// <summary>Static helpers for x:Bind function bindings (no converters needed).</summary>
 public static class Ui
 {
-    private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+    private static CultureInfo Culture => L.Culture;
+    private static bool IsTurkish => L.Language == UiLanguage.Turkish;
 
-    public static string Size(long bytes) => SizeFormatter.Format(bytes, Tr);
-    public static string Count(long value) => SizeFormatter.FormatCount(value, Tr);
+    public static string Size(long bytes) => SizeFormatter.Format(bytes, Culture);
+    public static string Count(long value) => SizeFormatter.FormatCount(value, Culture);
     public static string SignedSize(long bytes) => bytes > 0 ? "+" + Size(bytes) : Size(bytes);
     public static string SignedCount(long value) => value > 0 ? "+" + Count(value) : Count(value);
 
     /// <summary>Growth is what the user is hunting for: warm for more, green for less.</summary>
     public static Color DeltaColor(long delta) => delta > 0 ? Hex("#D0613B") : delta < 0 ? Hex("#2E9E5B") : Hex("#8A8A8A");
-    public static string Percent(double fraction) => SizeFormatter.FormatPercent(fraction, Tr);
-    public static string Date(DateTime? utc) => utc is { } d ? d.ToLocalTime().ToString("dd.MM.yyyy HH:mm", Tr) : "—";
-    public static string ShortDate(DateTime? utc) => utc is { } d ? d.ToLocalTime().ToString("dd.MM.yyyy", Tr) : "—";
+    public static string PathExample => L.T(@"ör. D:\Projeler");
+
+    public static string Percent(double fraction) => SizeFormatter.FormatPercent(fraction, Culture);
+    public static string Date(DateTime? utc) => utc is { } d ? d.ToLocalTime().ToString(IsTurkish ? "dd.MM.yyyy HH:mm" : "g", Culture) : "—";
+    public static string ShortDate(DateTime? utc) => utc is { } d ? d.ToLocalTime().ToString(IsTurkish ? "dd.MM.yyyy" : "d", Culture) : "—";
 
     public static string Relative(DateTime utc)
     {
         var span = DateTime.UtcNow - utc;
-        if (span.TotalMinutes < 1) return "az önce";
-        if (span.TotalHours < 1) return $"{(int)span.TotalMinutes} dk önce";
-        if (span.TotalDays < 1) return $"bugün {utc.ToLocalTime():HH:mm}";
-        if (span.TotalDays < 2) return $"dün {utc.ToLocalTime():HH:mm}";
-        if (span.TotalDays < 30) return $"{(int)span.TotalDays} gün önce";
+        if (span.TotalMinutes < 1) return L.T("az önce");
+        if (span.TotalHours < 1) return L.F($"{(int)span.TotalMinutes} dk önce");
+        if (span.TotalDays < 1) return L.F($"bugün {utc.ToLocalTime():HH:mm}");
+        if (span.TotalDays < 2) return L.F($"dün {utc.ToLocalTime():HH:mm}");
+        if (span.TotalDays < 30) return L.F($"{(int)span.TotalDays} gün önce");
         return ShortDate(utc);
     }
 
@@ -42,7 +46,7 @@ public static class Ui
     public static Visibility ShowIfMoreThan(int count, int threshold) => count > threshold ? Visibility.Visible : Visibility.Collapsed;
     public static bool Not(bool value) => !value;
     public static bool HasText(string? text) => !string.IsNullOrEmpty(text);
-    public static string DuplicateButton(bool running) => running ? "Durdur" : "Kopyaları bul";
+    public static string DuplicateButton(bool running) => running ? L.T("Durdur") : L.T("Kopyaları bul");
     public static Thickness Indent(int depth) => new(depth * 16, 0, 0, 0);
     /// <summary>For a tab strip: visible when <paramref name="selected"/> is <paramref name="tab"/>.</summary>
     public static Visibility Tab(int selected, int tab) => selected == tab ? Visibility.Visible : Visibility.Collapsed;
@@ -152,9 +156,9 @@ public static class Ui
 
     public static string SafetyLabel(CleanupSafety safety) => safety switch
     {
-        CleanupSafety.Safe => "Güvenli",
-        CleanupSafety.Caution => "Gözden geçir",
-        _ => "Dokunma",
+        CleanupSafety.Safe => L.T("Güvenli"),
+        CleanupSafety.Caution => L.T("Gözden geçir"),
+        _ => L.T("Dokunma"),
     };
 
     public static Color Hex(string hex)

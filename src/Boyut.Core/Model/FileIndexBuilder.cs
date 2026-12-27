@@ -37,6 +37,7 @@ public sealed class FileIndexBuilder
     private NodeFlags[] flags;
     private char[] names;
     private int namesLength;
+    private Dictionary<int, int>? linkGroups;
 
     public FileIndexBuilder(int capacity = 4096)
     {
@@ -96,6 +97,8 @@ public sealed class FileIndexBuilder
 
     public void SetParent(int node, int parentNode) => parent[node] = parentNode;
     public void AddFlags(int node, NodeFlags extra) { lock (gate) flags[node] |= extra; }
+    /// <summary>Marks a node as one name of a hard-linked file; names of the same file share <paramref name="group"/>.</summary>
+    internal void SetLinkGroup(int node, int group) => (linkGroups ??= [])[node] = group;
     public NodeFlags GetFlags(int node) => flags[node];
 
     private int AddCore(int parentNode, ReadOnlySpan<char> name, long sz, long alloc,
@@ -241,6 +244,15 @@ public sealed class FileIndexBuilder
             if (c > 1) fChildOrder.AsSpan(fChildStart[k], c).Sort(comparer);
         });
 
+        Dictionary<int, int>? fLinkGroups = null;
+        if (linkGroups is not null)
+        {
+            fLinkGroups = new Dictionary<int, int>(linkGroups.Count);
+            foreach (var (node, group) in linkGroups)
+                if (newIndex[node] >= 0) fLinkGroups[newIndex[node]] = group;
+            linkGroups = null;
+        }
+
         // Release the builder's buffers early; a scan of a full disk can be large.
         parent = []; nameStart = []; nameLength = []; size = []; allocated = [];
         modified = []; attributes = []; flags = []; names = [];
@@ -248,7 +260,7 @@ public sealed class FileIndexBuilder
 
         return new FileIndex(metadata, m, fParent, fNameStart, fNameLength, fNames,
             fSize, fAllocated, fModified, fAttributes, fFlags,
-            fFileCount, fChildStart, fChildCount, fChildOrder);
+            fFileCount, fChildStart, fChildCount, fChildOrder, fLinkGroups);
     }
 
     private sealed class SizeDescending(long[] size, char[] names, int[] nameStart, ushort[] nameLength) : IComparer<int>

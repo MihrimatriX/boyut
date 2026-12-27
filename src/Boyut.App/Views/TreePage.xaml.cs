@@ -1,6 +1,7 @@
 using Boyut.App.Controls;
 using Boyut.App.Services;
 using Boyut.App.ViewModels;
+using Boyut.Core.Localization;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -118,17 +119,17 @@ public sealed partial class TreePage : Page, IRefreshable
         if (path is null) return;
 
         var menu = new MenuFlyout();
-        AddMenuItem(menu, e.Tile.IsDirectory ? "Klasöre gir" : "Ağaçta seç", "\uE8B7", () => ViewModel.OpenTile(node));
-        AddMenuItem(menu, "Gezgin'de göster", "\uE838", () => FileActions.Reveal(path));
-        AddMenuItem(menu, "Aç", "\uE8E5", () => FileActions.Open(path));
-        AddMenuItem(menu, "Yolu kopyala", "\uE8C8", () => FileActions.CopyText(path));
+        AddMenuItem(menu, e.Tile.IsDirectory ? L.T("Klasöre gir") : L.T("Ağaçta seç"), "\uE8B7", () => ViewModel.OpenTile(node));
+        AddMenuItem(menu, L.T("Gezgin'de göster"), "\uE838", () => FileActions.Reveal(path));
+        AddMenuItem(menu, L.T("Aç"), "\uE8E5", () => FileActions.Open(path));
+        AddMenuItem(menu, L.T("Yolu kopyala"), "\uE8C8", () => FileActions.CopyText(path));
         if (ViewModel.FolderPathOf(node) is { } folder)
-            AddMenuItem(menu, "Terminalde aç", "\uE756", () => FileActions.OpenTerminal(folder));
-        AddMenuItem(menu, "Bu klasörde ara", "\uE721", () => ViewModel.SearchInNode(node));
+            AddMenuItem(menu, L.T("Terminalde aç"), "\uE756", () => FileActions.OpenTerminal(folder));
+        AddMenuItem(menu, L.T("Bu klasörde ara"), "\uE721", () => ViewModel.SearchInNode(node));
         if (node > 0)
         {
             menu.Items.Add(new MenuFlyoutSeparator());
-            AddMenuItem(menu, "Geri Dönüşüm'e taşı", "\uE74D", () => _ = FileActions.RecycleAsync([node], XamlRoot));
+            AddMenuItem(menu, L.T("Geri Dönüşüm'e taşı"), "\uE74D", () => _ = FileActions.RecycleAsync([node], XamlRoot));
         }
         menu.ShowAt(e.Anchor, new FlyoutShowOptions { Position = e.Position });
     }

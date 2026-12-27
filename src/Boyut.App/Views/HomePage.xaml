@@ -14,17 +14,17 @@
             Spacing="24">
 
             <StackPanel Spacing="4">
-                <TextBlock Style="{StaticResource PageTitle}" Text="Neyi analiz edelim?" />
+                <TextBlock Style="{StaticResource PageTitle}" Text="{services:T Key='Neyi analiz edelim?'}" />
                 <TextBlock
                     Style="{StaticResource Secondary}"
-                    Text="Bir sürücü ya da klasör seçin; Boyut neyin yer kapladığını ağaç, treemap ve dosya türleriyle gösterir."
+                    Text="{services:T Key='Bir sürücü ya da klasör seçin; Boyut neyin yer kapladığını ağaç, treemap ve dosya türleriyle gösterir.'}"
                     TextWrapping="Wrap" />
             </StackPanel>
 
             <InfoBar
-                Title="NTFS sürücülerde hızlı tarama"
+                Title="{services:T Key='NTFS sürücülerde hızlı tarama'}"
                 IsOpen="{x:Bind ViewModel.ShowAdminTip, Mode=TwoWay}"
-                Message="Boyut, NTFS sürücüleri doğrudan MFT üzerinden okur; bu birkaç saniye sürer ama yönetici izni ister. Tarama başlarken Windows izin soracak. Uygulamanın kendisi yönetici olarak çalışmaz, böylece Gezgin'den sürükle-bırak çalışmaya devam eder."
+                Message="{services:T Key='Boyut, NTFS sürücüleri doğrudan MFT üzerinden okur; bu birkaç saniye sürer ama yönetici izni ister. Tarama başlarken Windows izin soracak. Uygulamanın kendisi yönetici olarak çalışmaz, böylece Gezgin’den sürükle-bırak çalışmaya devam eder.'}"
                 Severity="Informational" />
 
             <Grid ColumnSpacing="16" RowSpacing="16">
@@ -68,11 +68,11 @@
                         <TextBlock
                             HorizontalAlignment="Center"
                             Style="{StaticResource SubtitleTextBlockStyle}"
-                            Text="Klasörü buraya sürükleyin" />
+                            Text="{services:T Key='Klasörü buraya sürükleyin'}" />
                         <TextBlock
                             HorizontalAlignment="Center"
                             Style="{StaticResource Secondary}"
-                            Text="ya da seçin, yolunu yazın veya bir .boyut tarama dosyası bırakın"
+                            Text="{services:T Key='ya da seçin, yolunu yazın veya bir .boyut tarama dosyası bırakın'}"
                             TextAlignment="Center"
                             TextWrapping="Wrap" />
                         <Button
@@ -82,7 +82,7 @@
                             Style="{StaticResource AccentButtonStyle}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon FontSize="14" Glyph="&#xE838;" />
-                                <TextBlock Text="Klasör seç… (Ctrl+O)" />
+                                <TextBlock Text="{services:T Key='Klasör seç… (Ctrl+O)'}" />
                             </StackPanel>
                         </Button>
                         <Grid
@@ -97,12 +97,12 @@
                                 x:Name="PathBox"
                                 IsSpellCheckEnabled="False"
                                 KeyDown="OnPathKeyDown"
-                                PlaceholderText="ör. D:\Projeler"
+                                PlaceholderText="{x:Bind services:Ui.PathExample}"
                                 Text="{x:Bind ViewModel.PathText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <Button
                                 Grid.Column="1"
                                 Command="{x:Bind ViewModel.ScanPathCommand}"
-                                Content="Tara"
+                                Content="{services:T Key='Tara'}"
                                 IsEnabled="{x:Bind services:Ui.Not(ViewModel.Session.IsScanning), Mode=OneWay}" />
                         </Grid>
                     </StackPanel>
@@ -111,34 +111,34 @@
                 <!-- Scan options -->
                 <Border Grid.Column="1" Style="{StaticResource Card}">
                     <StackPanel Spacing="4">
-                        <TextBlock Style="{StaticResource SectionHeader}" Text="Tarama seçenekleri" />
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="{services:T Key='Tarama seçenekleri'}" />
                         <ToggleSwitch
-                            Header="Hızlı tarama (NTFS MFT)"
+                            Header="{services:T Key='Hızlı tarama (NTFS MFT)'}"
                             IsOn="{x:Bind ViewModel.UseMft, Mode=TwoWay}"
-                            OffContent="Kapalı: klasör klasör okunur"
-                            OnContent="Açık: yönetici izniyle saniyeler içinde" />
+                            OffContent="{services:T Key='Kapalı: klasör klasör okunur'}"
+                            OnContent="{services:T Key='Açık: yönetici izniyle saniyeler içinde'}" />
                         <ToggleSwitch
-                            Header="Gizli ve sistem dosyaları"
+                            Header="{services:T Key='Gizli ve sistem dosyaları'}"
                             IsOn="{x:Bind ViewModel.IncludeHidden, Mode=TwoWay}"
-                            OffContent="Hariç"
-                            OnContent="Dahil (pagefile.sys, $Recycle.Bin …)" />
+                            OffContent="{services:T Key='Hariç'}"
+                            OnContent="{services:T Key='Dahil (pagefile.sys, $Recycle.Bin …)'}" />
                         <ToggleSwitch
-                            Header="Bağlantıları (junction, symlink) izle"
+                            Header="{services:T Key='Bağlantıları (junction, symlink) izle'}"
                             IsOn="{x:Bind ViewModel.FollowLinks, Mode=TwoWay}"
-                            OffContent="Hayır: aynı veri iki kez sayılmaz"
-                            OnContent="Evet" />
+                            OffContent="{services:T Key='Hayır: aynı veri iki kez sayılmaz'}"
+                            OnContent="{services:T Key='Evet'}" />
                         <ToggleSwitch
-                            Header="Alternatif veri akışları (ADS)"
+                            Header="{services:T Key='Alternatif veri akışları (ADS)'}"
                             IsOn="{x:Bind ViewModel.IncludeStreams, Mode=TwoWay}"
-                            OffContent="Sayılmaz"
-                            OnContent="Dosya boyutuna eklenir (yalnızca MFT)" />
+                            OffContent="{services:T Key='Sayılmaz'}"
+                            OnContent="{services:T Key='Dosya boyutuna eklenir (yalnızca MFT)'}" />
                     </StackPanel>
                 </Border>
             </Grid>
 
             <!-- Quick folders -->
             <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.HasQuickFolders, Mode=OneWay}">
-                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Hızlı erişim" />
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{services:T Key='Hızlı erişim'}" />
                 <ItemsRepeater ItemsSource="{x:Bind ViewModel.QuickFolders}">
                     <ItemsRepeater.Layout>
                         <StackLayout Orientation="Horizontal" Spacing="8" />
@@ -163,7 +163,7 @@
 
             <!-- Drives -->
             <StackPanel Spacing="12">
-                <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Sürücüler" />
+                <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="{services:T Key='Sürücüler'}" />
                 <ItemsRepeater ItemsSource="{x:Bind ViewModel.Drives}">
                     <ItemsRepeater.Layout>
                         <UniformGridLayout
@@ -201,20 +201,20 @@
                                             Orientation="Horizontal"
                                             Spacing="6">
                                             <Button
-                                                AutomationProperties.Name="Sürücü değişimleri"
+                                                AutomationProperties.Name="{services:T Key='Sürücü değişimleri'}"
                                                 Command="{x:Bind ShowChangesCommand}"
-                                                ToolTipService.ToolTip="Son taramalar arasındaki değişimleri göster"
+                                                ToolTipService.ToolTip="{services:T Key='Son taramalar arasındaki değişimleri göster'}"
                                                 Visibility="{x:Bind HasChanges}">
                                                 <FontIcon FontSize="14" Glyph="&#xE81C;" />
                                             </Button>
                                             <Button
                                                 Command="{x:Bind OpenLatestCommand}"
-                                                Content="Aç"
-                                                ToolTipService.ToolTip="Son kaydı aç ve değişiklik günlüğüyle güncelle"
+                                                Content="{services:T Key='Aç'}"
+                                                ToolTipService.ToolTip="{services:T Key='Son kaydı aç ve değişiklik günlüğüyle güncelle'}"
                                                 Visibility="{x:Bind HasSnapshot}" />
                                             <Button
                                                 Command="{x:Bind ScanCommand}"
-                                                Content="Tara"
+                                                Content="{services:T Key='Tara'}"
                                                 Style="{StaticResource AccentButtonStyle}" />
                                         </StackPanel>
                                     </Grid>
@@ -242,7 +242,7 @@
             <!-- Recent scans -->
             <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.HasRecent, Mode=OneWay}">
                 <Grid>
-                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Son taramalar" />
+                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="{services:T Key='Son taramalar'}" />
                     <TextBlock
                         HorizontalAlignment="Right"
                         VerticalAlignment="Bottom"
@@ -282,24 +282,24 @@
                                         Spacing="8">
                                         <Button
                                             Command="{x:Bind ShowChangesCommand}"
-                                            Content="Değişimler"
-                                            ToolTipService.ToolTip="Önceki taramaya göre ne büyüdü, ne silindi"
+                                            Content="{services:T Key='Değişimler'}"
+                                            ToolTipService.ToolTip="{services:T Key='Önceki taramaya göre ne büyüdü, ne silindi'}"
                                             Visibility="{x:Bind HasChanges}" />
                                         <Button
                                             Command="{x:Bind OpenCommand}"
-                                            Content="Sonucu aç"
+                                            Content="{services:T Key='Sonucu aç'}"
                                             Style="{StaticResource AccentButtonStyle}" />
                                         <Button
-                                            AutomationProperties.Name="Yeniden tara"
+                                            AutomationProperties.Name="{services:T Key='Yeniden tara'}"
                                             Command="{x:Bind RescanCommand}"
-                                            ToolTipService.ToolTip="Yeniden tara">
+                                            ToolTipService.ToolTip="{services:T Key='Yeniden tara'}">
                                             <FontIcon FontSize="14" Glyph="&#xE72C;" />
                                         </Button>
                                         <Button
-                                            AutomationProperties.Name="Geçmişten kaldır"
+                                            AutomationProperties.Name="{services:T Key='Geçmişten kaldır'}"
                                             Command="{x:Bind ForgetCommand}"
                                             Style="{StaticResource SubtleButtonStyle}"
-                                            ToolTipService.ToolTip="Bu klasörün tarama geçmişini kaldır">
+                                            ToolTipService.ToolTip="{services:T Key='Bu klasörün tarama geçmişini kaldır'}">
                                             <FontIcon FontSize="14" Glyph="&#xE74D;" />
                                         </Button>
                                     </StackPanel>

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 using Boyut.Core.Ntfs;
 using Boyut.Core.Scanning;
@@ -65,8 +66,8 @@ public sealed class VolumeHandleReader : IVolumeReader
             int error = Marshal.GetLastPInvokeError();
             h.Dispose();
             if (error == NativeMethods.ERROR_ACCESS_DENIED)
-                throw new UnauthorizedAccessException("Birimi doğrudan okumak için yönetici izni gerekir.");
-            throw new IOException($"{path} açılamadı (hata {error}).");
+                throw new UnauthorizedAccessException(L.T("Birimi doğrudan okumak için yönetici izni gerekir."));
+            throw new IOException(L.F($"{path} açılamadı (hata {error})."));
         }
         return new VolumeHandleReader(h);
     }
@@ -91,7 +92,7 @@ public sealed class MftScanner : IScanner
     {
         var stopwatch = Stopwatch.StartNew();
         string root = ManagedScanner.NormalizeRoot(rootPath);
-        string volumeRoot = Path.GetPathRoot(root) ?? throw new ArgumentException("Geçersiz yol.", nameof(rootPath));
+        string volumeRoot = Path.GetPathRoot(root) ?? throw new ArgumentException(L.T("Geçersiz yol."), nameof(rootPath));
         if (!Directory.Exists(root)) throw new DirectoryNotFoundException(root);
 
         // Before reading: anything that changes during the scan is replayed by the next refresh.
@@ -198,7 +199,7 @@ public static class ScannerFactory
             if (engine == ScanEngine.Mft || (engine == ScanEngine.Auto && CanUseMft(root))) return new MftScanner();
             return new UsnCheckpointScanner(new ManagedScanner(new WindowsAllocation(root)));
         }
-        if (engine == ScanEngine.Mft) throw new PlatformNotSupportedException("MFT taraması yalnızca Windows'ta çalışır.");
+        if (engine == ScanEngine.Mft) throw new PlatformNotSupportedException(L.T("MFT taraması yalnızca Windows'ta çalışır."));
         return new ManagedScanner();
     }
 }

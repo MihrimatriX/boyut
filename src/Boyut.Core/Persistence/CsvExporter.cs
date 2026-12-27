@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Boyut.Core.Analysis;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 
 namespace Boyut.Core.Persistence;
@@ -44,7 +45,7 @@ public static class CsvExporter
     {
         culture ??= CultureInfo.CurrentCulture;
         string sep = Separator(culture);
-        writer.WriteLine(string.Join(sep, "Yol", "Ad", "Tür", "Durum", "Önce (bayt)", "Sonra (bayt)", "Fark (bayt)", "Derinlik"));
+        writer.WriteLine(string.Join(sep, L.T("Yol"), L.T("Ad"), L.T("Tür"), L.T("Durum"), L.T("Önce (bayt)"), L.T("Sonra (bayt)"), L.T("Fark (bayt)"), L.T("Derinlik")));
 
         var stack = new Stack<(DiffEntry Entry, int Depth)>();
         stack.Push((SnapshotDiff.Root, 0));
@@ -53,9 +54,9 @@ public static class CsvExporter
             var (entry, depth) = stack.Pop();
             var sb = new StringBuilder(256);
             Append(sb, diff.FullPath(entry), sep).Append(sep);
-            Append(sb, diff.Name(entry), sep).Append(sep);
-            sb.Append(diff.IsDirectory(entry) ? "Klasör" : "Dosya").Append(sep);
-            sb.Append(diff.Kind(entry) switch { ChangeKind.Added => "Yeni", ChangeKind.Removed => "Silindi", _ => "Değişti" }).Append(sep);
+            Append(sb, SafeCell(diff.Name(entry)), sep).Append(sep);
+            sb.Append(diff.IsDirectory(entry) ? L.T("Klasör") : L.T("Dosya")).Append(sep);
+            sb.Append(diff.Kind(entry) switch { ChangeKind.Added => L.T("Yeni"), ChangeKind.Removed => L.T("Silindi"), _ => L.T("Değişti") }).Append(sep);
             sb.Append(diff.OldSize(entry).ToString(CultureInfo.InvariantCulture)).Append(sep);
             sb.Append(diff.NewSize(entry).ToString(CultureInfo.InvariantCulture)).Append(sep);
             sb.Append(diff.Delta(entry).ToString(CultureInfo.InvariantCulture)).Append(sep);
@@ -81,15 +82,15 @@ public static class CsvExporter
     }
 
     private static void WriteHeader(TextWriter writer, string sep) =>
-        writer.WriteLine(string.Join(sep, "Yol", "Ad", "Tür", "Boyut (bayt)", "Diskte (bayt)", "Dosya sayısı",
-            "Değiştirilme (UTC)", "Öznitelikler", "Derinlik"));
+        writer.WriteLine(string.Join(sep, L.T("Yol"), L.T("Ad"), L.T("Tür"), L.T("Boyut (bayt)"), L.T("Diskte (bayt)"), L.T("Dosya sayısı"),
+            L.T("Değiştirilme (UTC)"), L.T("Öznitelikler"), L.T("Derinlik")));
 
     private static void WriteRow(FileIndex index, TextWriter writer, int node, int depth, string sep)
     {
         var sb = new StringBuilder(256);
         Append(sb, index.GetFullPath(node), sep).Append(sep);
-        Append(sb, index.GetName(node), sep).Append(sep);
-        sb.Append(index.IsDirectory(node) ? "Klasör" : "Dosya").Append(sep);
+        Append(sb, SafeCell(index.GetName(node)), sep).Append(sep);
+        sb.Append(index.IsDirectory(node) ? L.T("Klasör") : L.T("Dosya")).Append(sep);
         sb.Append(index.Size(node).ToString(CultureInfo.InvariantCulture)).Append(sep);
         sb.Append(index.Allocated(node).ToString(CultureInfo.InvariantCulture)).Append(sep);
         sb.Append(index.FileCount(node).ToString(CultureInfo.InvariantCulture)).Append(sep);
@@ -105,18 +106,25 @@ public static class CsvExporter
         var a = index.Attributes(node);
         var f = index.Flags(node);
         var parts = new List<string>(4);
-        if ((a & FileAttributes.Hidden) != 0) parts.Add("gizli");
-        if ((a & FileAttributes.System) != 0) parts.Add("sistem");
-        if ((a & FileAttributes.ReadOnly) != 0) parts.Add("salt okunur");
-        if ((a & FileAttributes.Compressed) != 0) parts.Add("sıkıştırılmış");
-        if ((a & FileAttributes.SparseFile) != 0) parts.Add("seyrek");
-        if ((a & FileAttributes.Encrypted) != 0) parts.Add("şifreli");
-        if ((f & NodeFlags.ReparsePoint) != 0) parts.Add("bağlantı");
-        if ((f & NodeFlags.CloudPlaceholder) != 0) parts.Add("bulutta");
-        if ((f & NodeFlags.HardLinkSecondary) != 0) parts.Add("sabit bağlantı");
-        if ((f & NodeFlags.AccessDenied) != 0) parts.Add("erişim yok");
+        if ((a & FileAttributes.Hidden) != 0) parts.Add(L.T("gizli"));
+        if ((a & FileAttributes.System) != 0) parts.Add(L.T("sistem"));
+        if ((a & FileAttributes.ReadOnly) != 0) parts.Add(L.T("salt okunur"));
+        if ((a & FileAttributes.Compressed) != 0) parts.Add(L.T("sıkıştırılmış"));
+        if ((a & FileAttributes.SparseFile) != 0) parts.Add(L.T("seyrek"));
+        if ((a & FileAttributes.Encrypted) != 0) parts.Add(L.T("şifreli"));
+        if ((f & NodeFlags.ReparsePoint) != 0) parts.Add(L.T("bağlantı"));
+        if ((f & NodeFlags.CloudPlaceholder) != 0) parts.Add(L.T("bulutta"));
+        if ((f & NodeFlags.HardLinkSecondary) != 0) parts.Add(L.T("sabit bağlantı"));
+        if ((f & NodeFlags.AccessDenied) != 0) parts.Add(L.T("erişim yok"));
         return string.Join(", ", parts);
     }
+
+    /// <summary>
+    /// A file may be called <c>=cmd|'/c …'!A1</c>, which Excel would run as a formula when the CSV is opened.
+    /// The usual guard is a leading apostrophe; the path column keeps the exact name.
+    /// </summary>
+    private static string SafeCell(string value) =>
+        value.Length > 0 && value[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? "'" + value : value;
 
     private static StringBuilder Append(StringBuilder sb, string value, string sep)
     {

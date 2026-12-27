@@ -5,12 +5,17 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Product>Boyut</Product>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Authors>Boyut</Authors>
     <NeutralLanguage>tr-TR</NeutralLanguage>
     <!-- Lets the Windows-only projects restore and compile on Linux/macOS CI as well. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- A package with a known vulnerability (direct or transitive) fails the build instead of scrolling by as a warning. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>
 </Project>

@@ -1,4 +1,5 @@
 using Boyut.App.Services;
+using Boyut.Core.Localization;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -292,7 +293,7 @@ public sealed partial class GridHeader : Grid
                 Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { label, arrow } },
                 IsHitTestVisible = c.Sortable,
             };
-            ToolTipService.SetToolTip(cell, $"{c.Header} sütununa göre sırala · sağ tık: sütunlar");
+            ToolTipService.SetToolTip(cell, L.F($"{c.Header} sütununa göre sırala · sağ tık: sütunlar"));
             Grid.SetColumn(cell, i);
             cell.Click += (_, _) => Columns?.SortBy(c.Key);
             Children.Add(cell);
@@ -303,7 +304,7 @@ public sealed partial class GridHeader : Grid
                 // The edge facing the star column follows the mouse; the star column absorbs the change.
                 bool rightOfStar = i > columns.StarIndex;
                 grip = new ColumnGripper();
-                ToolTipService.SetToolTip(grip, "Sürükle: genişlik · çift tık: varsayılan");
+                ToolTipService.SetToolTip(grip, L.T("Sürükle: genişlik · çift tık: varsayılan"));
                 grip.PointerPressed += (_, e) =>
                 {
                     if (!grip.CapturePointer(e.Pointer)) return;
@@ -364,7 +365,7 @@ public sealed partial class GridHeader : Grid
             menu.Items.Add(item);
         }
         menu.Items.Add(new MenuFlyoutSeparator());
-        var reset = new MenuFlyoutItem { Text = "Sütunları varsayılana döndür" };
+        var reset = new MenuFlyoutItem { Text = L.T("Sütunları varsayılana döndür") };
         reset.Click += (_, _) => columns.Reset();
         menu.Items.Add(reset);
     }

@@ -6,6 +6,14 @@ Windows 11 için klasör ve disk analizi. TreeSize / FolderSize / WizTree sını
 
 ![Boyut: klasör ağacı ve treemap](docs/ekran-agac.png)
 
+## Kurulum
+
+Zip'i açıp `Boyut.exe`'yi çalıştırmak yeterli. `Program Files` altına kurmak ve Başlat menüsüne eklemek için, açtığınız klasörde:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File kur.ps1            # kaldırmak için: -Kaldir
+```
+
 ## Gereksinimler
 
 - Windows 10 2004 (19041) veya üstü. Mica efekti için Windows 11.
@@ -51,6 +59,7 @@ dotnet run --project src/Boyut.Cli -- refresh C:\              # değişiklik g�
   - *Bilgi*: boyut, diskte kapladığı, dosya ve alt klasör sayısı, paylar, öznitelikler ve işlemler.
 - **Değişimler**: kronolojik boyut geçmişi grafiği, fark filtresi/arama, sürüklenebilir bölücülü **Fark Haritası** (Diff Treemap) ve CSV dışa aktarma.
 - **Temizlik ve Kopya Dosyalar**: konum bazında seçim, yoksayma listesi, güvenli temizlik filtresi, tek tıkla kopyalanabilir CLI komutları, yapay zeka/IDE/paket yöneticisi/medya önbellek kuralları ve etkileşimli **Kopya dosyalar** sekmesi (koruma stratejisi seçimi, dosya bazında seçim, tüm kopyalar uyarısı).
+- **Dil**: Türkçe ve İngilizce. Windows'un diline uyar; Ayarlar → Görünüm'den değiştirilebilir. Komut satırı aracı Türkçedir.
 - **Durum çubuğu & genel kullanım**: taranan kök, toplam, dosya ve klasör sayısı, tarama motoru ve süresi, sürücüdeki boş alan (doluluk %80'i geçince turuncu, %90'ı geçince kırmızı); her sayfada sürükle-bırak desteği, pencere konumu/boyutu hatırlama ve tek örnek (single-instance) pencere odaklama.
 
 | Kısayol | İşlev |
@@ -79,6 +88,7 @@ src/
     Search/               Sorgu dili, glob → regex, paralel arama
     Analysis/             Dosya türleri, temizlik bilgi tabanı, içerik karşılaştıran kopya bulucu
     Layout/               Squarified treemap
+    Localization/         Metinler ve İngilizce çevirileri
     Persistence/          .boyut snapshot (Brotli), CSV dışa aktarma
     Ipc/                  Yükseltilmiş tarama yardımcısı protokolü
   Boyut.Platform.Windows  Win32: birim okuyucu, MftScanner, Geri Dönüşüm, Gezgin, UAC yardımcısı
@@ -146,7 +156,28 @@ Arayüz duman testi (Windows): uygulamayı başlatır, bir klasörü tarar, büt
 powershell -File tools/ui-smoke.ps1 -Exe (Get-ChildItem src/Boyut.App/bin/x64/Release -Recurse -Filter Boyut.exe)[0].FullName
 ```
 
-GitHub Actions (`.github/workflows/build.yml`) her gönderimde testleri, CLI'ı, x64 ve ARM64 uygulamayı derler ve duman testini çalıştırır.
+GitHub Actions (`.github/workflows/build.yml`) her PR'da ve `main`'e her gönderimde çekirdeği Linux'ta ve Windows'ta test eder, x64 ve ARM64 uygulamayı derler, bir ağ paylaşımını tarar ve duman testini çalıştırır.
+
+## Yerelleştirme
+
+Metinler kodda ve XAML'de Türkçe yazılır; Türkçe metin aynı zamanda anahtardır (gettext gibi). İngilizcesi `src/Boyut.Core/Localization/English.cs` içindedir.
+
+```csharp
+L.T("Klasör")                            // düz metin
+L.F($"{Ui.Count(n)} dosya")              // anahtar: "{0} dosya" → "{0} file|{0} files"
+L.T("Açık##tema")                        // aynı yazılan iki metni ayıran not (Light / On)
+```
+
+```xml
+<TextBlock Text="{services:T Key='Gezgin’de göster'}" />   <!-- burada kesme işareti ’ ile yazılır -->
+```
+
+`LocalizationTests` kaynakları tarar: çevirisi eksik, artık kullanılmayan ya da yer tutucusu uyuşmayan bir metin testi düşürür. `.resw` yerine bu yol seçildi, çünkü metinlerin bir kısmı (temizlik kuralları, sorgu hataları) Windows App SDK'yı tanımayan çekirdektedir.
+
+## Paketler ve sürüm çıkarma
+
+- NuGet sürümleri `Directory.Packages.props` içinde tek yerdedir. Bilinen bir güvenlik açığı olan paket (dolaylı olanlar dahil) geri yüklemeyi hatayla durdurur. Güncellemeleri Dependabot haftalık önerir.
+- Yeni sürüm: `Directory.Build.props` içindeki `Version` değerini artırın, sonra `git tag v0.3.0 && git push origin v0.3.0`. `release.yml` x64 ve ARM64 paketlerini derler, SHA-256 özetleriyle birlikte yayımlar.
 
 `Fixtures/ntfs-sample.img.gz` gerçek bir NTFS imajıdır. İçinde hard link, ADS, seyrek dosya, Türkçe adlar, 3000 dosyalık bir klasör ve silinmiş bir kayıt bulunur. İmajı yeniden üretmek için `make-ntfs.sh` betiği kullanılır (Linux, ntfs-3g).
 
@@ -154,7 +185,7 @@ GitHub Actions (`.github/workflows/build.yml`) her gönderimde testleri, CLI'ı,
 
 - **Değişimler**: Her tarama `%LOCALAPPDATA%\Boyut\Taramalar\<kök>\` altında saklanır. Değişimler sayfası aynı kökün iki taramasını karşılaştırır, neyin büyüdüğünü, eklendiğini ve silindiğini ağaç olarak gösterir ve büyümenin çoğunun nereden geldiğini söyler. Komut satırında: `boyut diff C:\`.
 - **Güncelle (F5)**: Her tarama, NTFS değişiklik günlüğünün (USN Journal) o anki konumunu kaydeder. Güncelle yalnızca o tarihten beri değişen klasörleri yeniden listeler. Yönetici izni gerekmez, genellikle bir saniyenin altında biter. Günlük bu aralığı kapsamıyorsa (yeniden oluşturulmuş ya da taşmışsa) baştan tarar. Son taramalardan açılan sonuçlar da kendiliğinden güncellenir. Komut satırında: `boyut refresh C:\`.
-- **Arka plan izleme**: Ayarlar → Arka plan izleme. Görev Zamanlayıcı seçilen sürücüleri günde ya da saatte bir `Boyut.exe --monitor` ile tarar ve geçmişe ekler. Boş alan eşiğin altına düştüğünde ya da sürücü çok büyüdüğünde bildirim gösterir; bildirime tıklayınca Değişimler sayfası açılır. Kayıt sırasında bir kez yönetici izni istenir (MFT taraması için); verilmezse klasör taramasıyla çalışır. Her çalışmanın kaydı: `%LOCALAPPDATA%\Boyut\izleme.log`.
+- **Arka plan izleme**: Ayarlar → Arka plan izleme. Görev Zamanlayıcı seçilen sürücüleri günde ya da saatte bir `Boyut.exe --monitor` ile tarar ve geçmişe ekler. Boş alan eşiğin altına düştüğünde ya da sürücü çok büyüdüğünde bildirim gösterir; bildirime tıklayınca Değişimler sayfası açılır. Boyut `Program Files` altındaysa kayıt sırasında bir kez yönetici izni istenir ve hızlı MFT taraması kullanılır; başka klasörde ya da izin verilmezse klasör taramasıyla çalışır. Sebebi: en yüksek yetkiyle çalışan bir görevin exe'si, izinsiz programların değiştirebileceği bir klasörde durmamalı. Her çalışmanın kaydı: `%LOCALAPPDATA%\Boyut\izleme.log`.
 - **Windows 11 sağ tık menüsü**: `tools/register-modern-context-menu.ps1` betiği "Boyut ile analiz et" seçeneğini yeni menünün üst düzeyine ekler. Geliştirici Modu açık olmalıdır; betik imza ya da yönetici izni istemez. `Boyut.exe -Embedding`, `IExplorerCommand` uygulayan süreç dışı bir COM sunucusudur. Sürücü kökleri için klasik menü: `tools/register-context-menu.ps1`.
 
 ## Yol haritası
@@ -165,5 +196,9 @@ GitHub Actions (`.github/workflows/build.yml`) her gönderimde testleri, CLI'ı,
 - [x] Zamanlanmış taramalar ve eşik uyarıları
 - [x] Farkı treemap'te gösterme
 - [x] Tek örnek: bildirimden açılınca var olan pencereye geçme
-- [ ] Ağ paylaşımları (Pro)
-- [ ] .resw ile İngilizce yerelleştirme
+- [x] Ağ paylaşımları: `\\sunucu\paylaşım` yolları klasör taramasıyla okunur
+- [x] İngilizce arayüz
+
+## Lisans
+
+[MIT](LICENSE)

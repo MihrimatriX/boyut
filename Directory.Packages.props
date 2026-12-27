@@ -1,13 +1,14 @@
 <Project>
   <ItemGroup>
     <!-- Core -->
-    <PackageVersion Include="System.IO.Hashing" Version="10.0.13" />
+    <PackageVersion Include="System.IO.Hashing" Version="11.0.1" />
 
     <!-- App (WinUI 3) -->
-    <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 
     <!-- Tests -->
-    <PackageVersion Include="xunit.v3" Version="4.0.2" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
+  <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Boyut.App.Controls;
 using Boyut.App.Services;
 using Boyut.Core.Analysis;
+using Boyut.Core.Localization;
 using Boyut.Core.Model;
 using Boyut.Core.Persistence;
 using Boyut.Core.Search;
@@ -25,7 +26,7 @@ public sealed partial class TreeViewModel : ObservableObject
     private const int MaxInnerTiles = 30;
     private const int MaxContents = 200;
     private const int MaxLargest = 100;
-    private const string DefaultMapHint = "Kutu alan = boyut. Sol tık: klasöre gir, sağ tık: işlemler; büyük klasörler içeriklerini de gösterir.";
+    private static string DefaultMapHint => L.T("Kutu alan = boyut. Sol tık: klasöre gir, sağ tık: işlemler; büyük klasörler içeriklerini de gösterir.");
     public const int TabMap = 0, TabContents = 1, TabTypes = 2, TabFiles = 3, TabInfo = 4, TabCount = 5;
 
     private FileIndex? index;
@@ -60,15 +61,15 @@ public sealed partial class TreeViewModel : ObservableObject
     public ScanSession Session => ScanSession.Current;
 
     public GridColumns Columns { get; } = new("tree", "size", true,
-        new GridColumn("name", "Ad") { MinWidth = 260 },
-        new GridColumn("size", "Boyut", 92) { AlignRight = true, DescendingFirst = true, Priority = 6 },
-        new GridColumn("allocated", "Diskte", 92) { AlignRight = true, DescendingFirst = true, Priority = 1 },
-        new GridColumn("percent", "Pay", 64) { AlignRight = true, DescendingFirst = true, Priority = 5 },
-        new GridColumn("files", "Dosya", 80) { AlignRight = true, DescendingFirst = true, Priority = 3 },
-        new GridColumn("folders", "Klasör", 72) { AlignRight = true, DescendingFirst = true, Priority = 2 },
-        new GridColumn("modified", "Değiştirilme", 96) { DescendingFirst = true, Priority = 4 });
+        new GridColumn("name", L.T("Ad")) { MinWidth = 260 },
+        new GridColumn("size", L.T("Boyut"), 92) { AlignRight = true, DescendingFirst = true, Priority = 6 },
+        new GridColumn("allocated", L.T("Diskte"), 92) { AlignRight = true, DescendingFirst = true, Priority = 1 },
+        new GridColumn("percent", L.T("Pay"), 64) { AlignRight = true, DescendingFirst = true, Priority = 5 },
+        new GridColumn("files", L.T("Dosya##sayı"), 80) { AlignRight = true, DescendingFirst = true, Priority = 3 },
+        new GridColumn("folders", L.T("Klasör##sayı"), 72) { AlignRight = true, DescendingFirst = true, Priority = 2 },
+        new GridColumn("modified", L.T("Değiştirilme"), 96) { DescendingFirst = true, Priority = 4 });
 
-    public IReadOnlyList<string> TreemapColorModes { get; } = ["Renk: Klasör", "Renk: Dosya türü", "Renk: Dosya yaşı"];
+    public IReadOnlyList<string> TreemapColorModes { get; } = [L.T("Renk: Klasör"), L.T("Renk: Dosya türü"), L.T("Renk: Dosya yaşı")];
 
     public ObservableCollection<TreeRow> Rows { get; } = [];
     public ObservableCollection<Crumb> Crumbs { get; } = [];
@@ -263,8 +264,8 @@ public sealed partial class TreeViewModel : ObservableObject
 
             activeFilter = result;
             FilterStatus = !result.IsActive ? ""
-                : result.MatchCount == 0 ? "Eşleşme yok"
-                : $"{Ui.Count(result.MatchCount)} eşleşme";
+                : result.MatchCount == 0 ? L.T("Eşleşme yok")
+                : L.F($"{Ui.Count(result.MatchCount)} eşleşme");
 
             Rows.Clear();
             var root = CreateRow(FileIndex.RootNode, 0);
@@ -352,7 +353,7 @@ public sealed partial class TreeViewModel : ObservableObject
         }
         var nodes = valid.Select(r => r.Node).ToList();
         long bytes = SearchEngine.NonOverlappingTotal(index, nodes);
-        MultiSelectionText = $"{Ui.Count(valid.Count)} öğe seçili · {Ui.Size(bytes)}";
+        MultiSelectionText = L.F($"{Ui.Count(valid.Count)} öğe seçili · {Ui.Size(bytes)}");
     }
 
     // ---- rows -------------------------------------------------------------------------------
@@ -367,8 +368,8 @@ public sealed partial class TreeViewModel : ObservableObject
         var flags = i.Flags(node);
 
         string name = node == FileIndex.RootNode ? i.Metadata.RootPath : i.GetName(node);
-        if ((flags & NodeFlags.HardLinkSecondary) != 0) name += "  (sabit bağlantı)";
-        if ((flags & NodeFlags.AccessDenied) != 0) name += "  (erişim yok)";
+        if ((flags & NodeFlags.HardLinkSecondary) != 0) name += L.T("  (sabit bağlantı)");
+        if ((flags & NodeFlags.AccessDenied) != 0) name += L.T("  (erişim yok)");
 
         bool hasKids = activeFilter.IsActive ? HasVisibleChild(node) : i.ChildCount(node) > 0;
 
@@ -429,7 +430,7 @@ public sealed partial class TreeViewModel : ObservableObject
             Depth = depth,
             IsMore = true,
             MoreOffset = offset,
-            Name = $"… {Ui.Count(visibleKids.Length - offset)} öğe daha göster",
+            Name = L.F($"… {Ui.Count(visibleKids.Length - offset)} öğe daha göster"),
             SizeText = Ui.Size(rest),
             Glyph = Ui.GlyphMore,
             GlyphColor = Ui.Hex("#8A8A8A"),
@@ -568,7 +569,7 @@ public sealed partial class TreeViewModel : ObservableObject
             App.MainWindow?.StartScan(path);
             return true;
         }
-        Session.Notice = $"Bu taramada veya diskte bulunamadı: {path}";
+        Session.Notice = L.F($"Bu taramada veya diskte bulunamadı: {path}");
         Session.NoticeIsError = false;
         return false;
     }
@@ -593,7 +594,7 @@ public sealed partial class TreeViewModel : ObservableObject
         }
         if (Rows.Count >= MaxLevelRows)
         {
-            Session.Notice = $"Ağaç {Ui.Count(MaxLevelRows)} satırla sınırlandı; kalan klasörleri tek tek açabilirsiniz.";
+            Session.Notice = L.F($"Ağaç {Ui.Count(MaxLevelRows)} satırla sınırlandı; kalan klasörleri tek tek açabilirsiniz.");
             Session.NoticeIsError = false;
         }
         Reveal(keep >= 0 && keep < index.Count ? keep : FileIndex.RootNode, select: true);
@@ -667,7 +668,7 @@ public sealed partial class TreeViewModel : ObservableObject
         SelectedAllocated = Ui.Size(i.Allocated(node));
         SelectedFiles = isDir ? Ui.Count(i.FileCount(node)) : "1";
         SelectedFolders = isDir ? Ui.Count(folderCount[node]) : "—";
-        SelectedKind = isDir ? (node == FileIndex.RootNode ? "Tarama kökü" : "Klasör") : FileCategories.DisplayName(FileCategories.Classify(i, node));
+        SelectedKind = isDir ? (node == FileIndex.RootNode ? L.T("Tarama kökü") : L.T("Klasör")) : FileCategories.DisplayName(FileCategories.Classify(i, node));
         SelectedModified = Ui.Date(i.ModifiedUtc(node));
         string attrs = CsvExporter.DescribeAttributes(i, node);
         SelectedAttributes = attrs.Length == 0 ? "—" : attrs;
@@ -677,8 +678,8 @@ public sealed partial class TreeViewModel : ObservableObject
         SelectedParentShare = parent >= 0 && i.Size(parent) > 0 ? Ui.Percent((double)i.EffectiveSize(node) / i.Size(parent)) : "—";
         long? volume = i.Metadata.VolumeTotalBytes;
         SelectedDiskShare = Ui.Percent((double)i.Size(node) / (volume is > 0 ? volume.Value : Math.Max(1, i.TotalSize)));
-        SelectedShareCaption = parent >= 0 ? "üst klasördeki payı " + SelectedParentShare
-            : volume is > 0 ? "diskteki payı " + SelectedDiskShare : "";
+        SelectedShareCaption = parent >= 0 ? L.F($"üst klasördeki payı {SelectedParentShare}")
+            : volume is > 0 ? L.F($"diskteki payı {SelectedDiskShare}") : "";
         CanGoUp = node != FileIndex.RootNode;
 
         UpdateCrumbs(node);
@@ -706,7 +707,7 @@ public sealed partial class TreeViewModel : ObservableObject
         int folder = baseFolder;
         var kids = i.Children(folder);
         string name = folder == FileIndex.RootNode ? i.Metadata.RootPath : i.GetName(folder);
-        BaseCaption = $"{name} · {Ui.Count(kids.Length)} öğe · {Ui.Size(i.Size(folder))}";
+        BaseCaption = L.F($"{name} · {Ui.Count(kids.Length)} öğe · {Ui.Size(i.Size(folder))}");
         HoverCaption = DefaultMapHint;
 
         Tiles = BuildTiles(folder, MaxTiles, parentColor: null, DateTime.UtcNow);
@@ -720,9 +721,9 @@ public sealed partial class TreeViewModel : ObservableObject
             bool dir = i.IsDirectory(c);
             Contents.Add(new ContentRow(c, i.GetName(c), Ui.Size(s), s * 100.0 / total, Ui.Percent((double)s / total),
                 dir ? Ui.Hex("#3B82F6") : Ui.CategoryColor(FileCategories.Classify(i, c)), GlyphOf(c), GlyphColorOf(c),
-                dir ? $"{Ui.Count(i.FileCount(c))} dosya" : FileCategories.DisplayName(FileCategories.Classify(i, c))));
+                dir ? L.F($"{Ui.Count(i.FileCount(c))} dosya") : FileCategories.DisplayName(FileCategories.Classify(i, c))));
         }
-        ContentsMore = kids.Length > MaxContents ? $"… ve {Ui.Count(kids.Length - MaxContents)} öğe daha (en büyükleri listelendi)" : "";
+        ContentsMore = kids.Length > MaxContents ? L.F($"… ve {Ui.Count(kids.Length - MaxContents)} öğe daha (en büyükleri listelendi)") : "";
 
         _ = LoadTabAsync();
     }
@@ -764,7 +765,7 @@ public sealed partial class TreeViewModel : ObservableObject
 
             string ageHint = mode == 2 && i.ModifiedUtc(c) is { } m ? " · " + Ui.Relative(m) : "";
             string detail = $"{Ui.Percent(s / folderSize)} · " +
-                            (dir ? $"{Ui.Count(i.FileCount(c))} dosya" : FileCategories.DisplayName(category)) + ageHint;
+                            (dir ? L.F($"{Ui.Count(i.FileCount(c))} dosya") : FileCategories.DisplayName(category)) + ageHint;
             tiles.Add(new TreemapTile(c, i.GetName(c), Ui.Size(s), s, color, dir)
             {
                 Detail = detail,
@@ -772,7 +773,7 @@ public sealed partial class TreeViewModel : ObservableObject
             });
         }
         if (rest > 0)
-            tiles.Add(new TreemapTile(-1, $"{Ui.Count(restCount)} öğe daha", Ui.Size(rest), rest, Ui.Hex("#C9CED3"), false)
+            tiles.Add(new TreemapTile(-1, L.F($"{Ui.Count(restCount)} öğe daha"), Ui.Size(rest), rest, Ui.Hex("#C9CED3"), false)
             {
                 Detail = Ui.Percent(rest / folderSize),
             });
@@ -817,16 +818,16 @@ public sealed partial class TreeViewModel : ObservableObject
                 Categories.Clear();
                 foreach (var c in types.Categories)
                     Categories.Add(new CategoryRow(c.Name, Ui.Size(c.Bytes), c.Bytes * 100.0 / total, Ui.Percent((double)c.Bytes / total),
-                        Ui.Count(c.Files) + " dosya", Ui.CategoryColor(c.Category), "type:" + Ui.CategoryQueryKey(c.Category)));
+                        L.F($"{Ui.Count(c.Files)} dosya"), Ui.CategoryColor(c.Category), "type:" + Ui.CategoryQueryKey(c.Category)));
                 Extensions.Clear();
                 foreach (var e in types.Extensions)
                 {
                     bool noExt = e.Extension.StartsWith('(');
                     Extensions.Add(new CategoryRow(noExt ? e.Extension : "." + e.Extension, Ui.Size(e.Bytes),
-                        e.Bytes * 100.0 / total, Ui.Percent((double)e.Bytes / total), Ui.Count(e.Files) + " dosya",
+                        e.Bytes * 100.0 / total, Ui.Percent((double)e.Bytes / total), L.F($"{Ui.Count(e.Files)} dosya"),
                         Ui.CategoryColor(e.Category), noExt ? "" : "ext:" + e.Extension));
                 }
-                TypesSummary = $"{Ui.Count(types.TotalFiles)} dosya · {Ui.Size(types.TotalBytes)}";
+                TypesSummary = L.F($"{Ui.Count(types.TotalFiles)} dosya · {Ui.Size(types.TotalBytes)}");
                 typesFor = (i, folder);
             }
             else
