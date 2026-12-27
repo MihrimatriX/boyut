@@ -25,6 +25,7 @@ public static class SmokeNative {
     // DWMWA_EXTENDED_FRAME_BOUNDS: the visible window, without the invisible resize borders.
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out RECT rect, int size);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
 }
 "@
 $UIA = [System.Windows.Automation.AutomationElement]
@@ -34,8 +35,22 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 $errorLog = Join-Path $env:LOCALAPPDATA 'Boyut\hata.log'
 Remove-Item $errorLog -ErrorAction SilentlyContinue
 
+# Selecting a navigation item by automation leaves its tooltip open. A click on the empty middle of the status bar closes it.
+function Close-Tooltip {
+    $r = New-Object SmokeNative+RECT
+    $hwnd = [IntPtr]$script:window.Current.NativeWindowHandle
+    [SmokeNative]::SetForegroundWindow($hwnd) | Out-Null
+    if ([SmokeNative]::DwmGetWindowAttribute($hwnd, 9, [ref]$r, 16) -ne 0) { return }
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int](($r.Left + $r.Right) / 2 + 150)), ($r.Bottom - 14)
+    Start-Sleep -Milliseconds 200
+    [SmokeNative]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero) # left button down, up
+    [SmokeNative]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+}
+
 function Shot([string]$name) {
-    Start-Sleep -Milliseconds 1500
+    Start-Sleep -Milliseconds 700
+    Close-Tooltip
+    Start-Sleep -Milliseconds 1000
     $hwnd = [IntPtr]$script:window.Current.NativeWindowHandle
     [SmokeNative]::SetForegroundWindow($hwnd) | Out-Null
     $r = New-Object SmokeNative+RECT
@@ -231,18 +246,35 @@ Shot '09-ayarlar-dil'
 Restart-With 'Şimdi yeniden başlat'
 Shot '10-en-home'
 Find 'What shall we analyze?' | Out-Null
+Write-Bytes "$demo\Videolar\konser.mkv" 40 7 # so that Changes has a difference to show
 Scan-InOpenWindow $demo 'Yeni klasör'
 Find 'Map' | Out-Null
 Shot '11-en-tree'
 foreach ($page in 'Changes', 'Advanced search', 'Cleanup and types', '#SettingsItem') {
     Activate $page
     Start-Sleep -Seconds 1
+    $focusable = @{ 'Changes' = 'Difference map'; 'Advanced search' = 'Search query'; 'Cleanup and types' = 'Clean selected' }[$page]
+    if ($focusable) { try { (Find $focusable 5).SetFocus() } catch { } }
     Shot ('12-en-' + $page.TrimStart('#'))
 }
 Find 'Settings' | Out-Null
 
+# The big folder in English: the pictures of the English web page (docs/en) come from here
+Scan-InOpenWindow $Target 'dotnet' # large on every CI image, so it is near the top of the list
+Shot '14-en-tree-large'
+Activate 'Advanced search'
+(Find 'Search query').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('*.dll;*.exe size:>20mb')
+(Find 'Search query').SetFocus()
+Start-Sleep -Seconds 2
+Shot '14-en-search-results'
+Activate 'Cleanup and types'
+Start-Sleep -Seconds 1
+try { (Find 'Clean selected' 5).SetFocus() } catch { }
+Shot '14-en-cleanup-large'
+
 # CI runs as administrator without UAC prompts; elsewhere someone would have to answer the prompt.
 if ($env:CI) {
+    Activate '#SettingsItem'
     Restart-With 'Restart Boyut as administrator'
     Find 'What shall we analyze?' | Out-Null
     if ((Find 'What shall we analyze?').Current.IsOffscreen) { throw 'Yeniden başlayan pencere görünmüyor.' }
