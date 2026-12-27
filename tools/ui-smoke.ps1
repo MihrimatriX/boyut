@@ -34,8 +34,9 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 $errorLog = Join-Path $env:LOCALAPPDATA 'Boyut\hata.log'
 Remove-Item $errorLog -ErrorAction SilentlyContinue
 
-function Shot([string]$name) {
-    Start-Sleep -Milliseconds 1500
+# -Settled: also wait until a navigation tooltip has closed (these pictures go on the web page).
+function Shot([string]$name, [switch]$Settled) {
+    Start-Sleep -Milliseconds $(if ($Settled) { 7000 } else { 1500 })
     $hwnd = [IntPtr]$script:window.Current.NativeWindowHandle
     [SmokeNative]::SetForegroundWindow($hwnd) | Out-Null
     $r = New-Object SmokeNative+RECT
@@ -176,7 +177,7 @@ foreach ($page in 'Ana sayfa', 'Değişimler', 'Gelişmiş arama', 'Temizlik ve 
     # Selecting a rail item by automation focuses it and shows its tooltip: move focus into the page.
     $focusable = @{ 'Ana sayfa' = 'Tara'; 'Gelişmiş arama' = 'Arama sorgusu'; 'Temizlik ve türler' = 'Seçilenleri temizle' }[$page]
     if ($focusable) { try { (Find $focusable 5).SetFocus() } catch { } }
-    Shot ('05-' + $page.TrimStart('#'))
+    Shot ('05-' + $page.TrimStart('#')) -Settled:($page -eq 'Temizlik ve türler')
 }
 
 # A query fills the result list
@@ -211,7 +212,7 @@ Remove-Item "$demo\Eski" -Recurse
 Scan-InOpenWindow $demo 'Yeni klasör'
 Activate 'Değişimler'
 Start-Sleep -Seconds 2
-Shot '07-degisimler-fark'
+Shot '07-degisimler-fark' -Settled
 Find 'Boyut geçmişi (tıkla: karşılaştır)' | Out-Null
 Find 'Yeni klasör' | Out-Null
 Activate 'Temizlik ve türler'
@@ -240,13 +241,13 @@ foreach ($page in 'Changes', 'Advanced search', 'Cleanup and types', '#SettingsI
     Start-Sleep -Seconds 1
     $focusable = @{ 'Changes' = 'Difference map'; 'Advanced search' = 'Search query'; 'Cleanup and types' = 'Clean selected' }[$page]
     if ($focusable) { try { (Find $focusable 5).SetFocus() } catch { } }
-    Shot ('12-en-' + $page.TrimStart('#'))
+    Shot ('12-en-' + $page.TrimStart('#')) -Settled:($page -eq 'Changes')
 }
 Find 'Settings' | Out-Null
 
 # The big folder in English: the pictures of the English web page (docs/en) come from here
 Scan-InOpenWindow $Target 'dotnet' # large on every CI image, so it is near the top of the list
-Shot '14-en-tree-large'
+Shot '14-en-tree-large' -Settled
 Activate 'Advanced search'
 (Find 'Search query').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('*.dll;*.exe size:>20mb')
 (Find 'Search query').SetFocus()
@@ -259,6 +260,7 @@ Shot '14-en-cleanup-large'
 
 # CI runs as administrator without UAC prompts; elsewhere someone would have to answer the prompt.
 if ($env:CI) {
+    Activate '#SettingsItem'
     Restart-With 'Restart Boyut as administrator'
     Find 'What shall we analyze?' | Out-Null
     if ((Find 'What shall we analyze?').Current.IsOffscreen) { throw 'Yeniden başlayan pencere görünmüyor.' }
