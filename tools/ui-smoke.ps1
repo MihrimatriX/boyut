@@ -127,7 +127,7 @@ $settingsBackup = "$settings.smoke"
 New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
 if (Test-Path $settings) { Move-Item $settings $settingsBackup -Force }
 [IO.File]::WriteAllText($settings, '{ "Language": "Turkish" }')
-$demo = Join-Path $env:TEMP 'Boyut örnek'
+$demo = Join-Path $env:LOCALAPPDATA 'Temp\Boyut örnek' # %TEMP% may be a short 8.3 path
 try {
 
 # A bigger desktop when the machine allows it (Windows Server); otherwise keep what we have.
@@ -199,14 +199,14 @@ Remove-Item "$demo\Eski" -Recurse
 Scan-InOpenWindow $demo
 Activate 'Değişimler'
 Start-Sleep -Seconds 2
-Find 'Büyüyenler (+)' | Out-Null
 Shot '07-degisimler-fark'
+Find 'Yeni klasör' | Out-Null
 Activate 'Temizlik ve türler'
 Activate 'Kopya dosyalar'
 Activate 'Kopyaları bul'
 Start-Sleep -Seconds 4
-Find 'Koruma stratejisi' | Out-Null
 Shot '08-kopyalar'
+Find "$demo\Belgeler\tatil - Kopya.mp4" | Out-Null
 
 # English, switched and restarted from the settings page
 Activate '#SettingsItem'
@@ -221,8 +221,8 @@ if (-not $old.WaitForExit(20000)) { throw 'Eski pencere kapanmadı.' }
 $new = Get-Process Boyut -ErrorAction SilentlyContinue | Where-Object Id -ne $old.Id | Select-Object -First 1
 if (-not $new) { throw 'Boyut yeniden başlamadı.' }
 Attach $new
-Find 'What shall we analyze?' | Out-Null
 Shot '10-en-home'
+Find 'What shall we analyze?' | Out-Null
 Scan-InOpenWindow $demo
 Find 'Map' | Out-Null
 Shot '11-en-tree'

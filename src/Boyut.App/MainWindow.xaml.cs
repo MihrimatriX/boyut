@@ -36,8 +36,17 @@ public sealed partial class MainWindow : Window
         };
 
         // The settings item is created by the control and named in the language of Windows, not of Boyut.
-        Nav.Loaded += (_, _) => { if (Nav.SettingsItem is NavigationViewItem settings) settings.Content = L.T("Ayarlar"); };
+        // It also resets the tooltip whenever the pane closes.
+        Nav.Loaded += (_, _) => NameSettingsItem();
+        Nav.PaneClosed += (_, _) => NameSettingsItem();
         Nav.SelectedItem = Nav.MenuItems[0];
+    }
+
+    private void NameSettingsItem()
+    {
+        if (Nav.SettingsItem is not NavigationViewItem item) return;
+        item.Content = L.T("Ayarlar");
+        ToolTipService.SetToolTip(item, item.Content);
     }
 
     public ScanSession Session => ScanSession.Current;
