@@ -62,7 +62,7 @@ public sealed partial class TreeViewModel : ObservableObject
 
     public GridColumns Columns { get; } = new("tree", "size", true,
         new GridColumn("name", L.T("Ad")) { MinWidth = 260 },
-        new GridColumn("size", "Boyut", 92) { AlignRight = true, DescendingFirst = true, Priority = 6 },
+        new GridColumn("size", L.T("Boyut"), 92) { AlignRight = true, DescendingFirst = true, Priority = 6 },
         new GridColumn("allocated", L.T("Diskte"), 92) { AlignRight = true, DescendingFirst = true, Priority = 1 },
         new GridColumn("percent", L.T("Pay"), 64) { AlignRight = true, DescendingFirst = true, Priority = 5 },
         new GridColumn("files", L.T("Dosya##sayı"), 80) { AlignRight = true, DescendingFirst = true, Priority = 3 },

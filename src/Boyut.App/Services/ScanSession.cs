@@ -261,6 +261,6 @@ public sealed partial class ScanSession : ObservableObject
     {
         if (Index is not { } i) return "";
         var m = i.Metadata;
-        return $"{SizeFormatter.Format(i.TotalSize)} · {Ui.Count(i.TotalFiles)} dosya · {(m.Engine == "mft" ? "MFT" : L.T("klasör taraması"))} · {SizeFormatter.FormatDuration(m.Duration)}";
+        return $"{SizeFormatter.Format(i.TotalSize)} · {L.F($"{Ui.Count(i.TotalFiles)} dosya")} · {(m.Engine == "mft" ? "MFT" : L.T("klasör taraması"))} · {SizeFormatter.FormatDuration(m.Duration)}";
     }
 }

@@ -106,11 +106,13 @@ function Attach([System.Diagnostics.Process]$process) {
 }
 
 # A second start hands its folder to the open window and exits.
-function Scan-InOpenWindow([string]$folder) {
+# The tree opens when the scan ends: $expected is a name that only then shows up.
+function Scan-InOpenWindow([string]$folder, [string]$expected) {
     $second = Start-Process -FilePath $Exe -ArgumentList "`"$folder`"" -PassThru
     if (-not $second.WaitForExit(20000)) { $second.Kill(); throw 'İkinci örnek, açık pencereye devretmedi.' }
     Write-Host "› ikinci örnek: $folder"
-    Start-Sleep -Seconds 4
+    Find $expected 60 | Out-Null
+    Start-Sleep -Seconds 1
     Assert-Alive
 }
 
@@ -191,15 +193,16 @@ Write-Bytes "$demo\Belgeler\sunum.pptx" 12 3
 Write-Bytes "$demo\Eski\yedek.zip" 25 4
 Write-Bytes "$demo\Web projesi\node_modules\paket\index.js" 9 5
 Set-Content "$demo\Web projesi\package.json" '{}'
-Scan-InOpenWindow $demo
+Scan-InOpenWindow $demo 'Eski'
 Copy-Item "$demo\Videolar\tatil.mp4" "$demo\Belgeler\tatil - Kopya.mp4"
 Copy-Item "$demo\Belgeler\sunum.pptx" "$demo\Videolar\sunum (1).pptx"
 Write-Bytes "$demo\Yeni klasör\oyun kaydı.mkv" 64 6
 Remove-Item "$demo\Eski" -Recurse
-Scan-InOpenWindow $demo
+Scan-InOpenWindow $demo 'Yeni klasör'
 Activate 'Değişimler'
 Start-Sleep -Seconds 2
 Shot '07-degisimler-fark'
+Find 'Boyut geçmişi (tıkla: karşılaştır)' | Out-Null
 Find 'Yeni klasör' | Out-Null
 Activate 'Temizlik ve türler'
 Activate 'Kopya dosyalar'
@@ -223,7 +226,7 @@ if (-not $new) { throw 'Boyut yeniden başlamadı.' }
 Attach $new
 Shot '10-en-home'
 Find 'What shall we analyze?' | Out-Null
-Scan-InOpenWindow $demo
+Scan-InOpenWindow $demo 'Yeni klasör'
 Find 'Map' | Out-Null
 Shot '11-en-tree'
 foreach ($page in 'Changes', 'Advanced search', 'Cleanup and types', '#SettingsItem') {

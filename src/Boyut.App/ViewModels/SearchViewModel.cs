@@ -85,7 +85,7 @@ public sealed partial class SearchViewModel : ObservableObject
     public GridColumns Columns { get; } = new("search", "size", true,
         new GridColumn("name", L.T("Ad")) { MinWidth = 160 },
         new GridColumn("folder", L.T("Konum"), 320) { MinWidth = 100, Priority = 3 },
-        new GridColumn("size", "Boyut", 90) { AlignRight = true, DescendingFirst = true, Priority = 4 },
+        new GridColumn("size", L.T("Boyut"), 90) { AlignRight = true, DescendingFirst = true, Priority = 4 },
         new GridColumn("modified", L.T("Değiştirilme"), 96) { DescendingFirst = true, Priority = 2 },
         new GridColumn("attributes", L.T("Öznitelik"), 120) { Sortable = false, Priority = 1 });
 
@@ -97,7 +97,7 @@ public sealed partial class SearchViewModel : ObservableObject
     public string PlaceholderText => ModeIndex switch
     {
         1 => @"^IMG_\d{4}\.(jpg|heic)$   size:>1mb",
-        2 => "fragman 4k   in:Videos",
+        2 => L.T("fragman 4k   in:Videos"),
         _ => @"*.mp4;*.mkv   **\node_modules   size:>1gb",
     };
 

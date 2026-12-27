@@ -79,7 +79,7 @@ public static class TypeStatistics
         [
             (L.T("Son 7 gün"), TimeSpan.FromDays(7)),
             (L.T("Son 30 gün"), TimeSpan.FromDays(30)),
-            ("Son 6 ay", TimeSpan.FromDays(182)),
+            (L.T("Son 6 ay"), TimeSpan.FromDays(182)),
             (L.T("Son 1 yıl"), TimeSpan.FromDays(365)),
             (L.T("1–3 yıl"), TimeSpan.FromDays(3 * 365)),
             (L.T("3 yıldan eski"), TimeSpan.MaxValue),
