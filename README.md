@@ -6,6 +6,14 @@ Windows 11 için klasör ve disk analizi. TreeSize / FolderSize / WizTree sını
 
 ![Boyut: klasör ağacı ve treemap](docs/ekran-agac.png)
 
+## Kurulum
+
+Zip'i açıp `Boyut.exe`'yi çalıştırmak yeterli. `Program Files` altına kurmak ve Başlat menüsüne eklemek için, açtığınız klasörde:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File kur.ps1            # kaldırmak için: -Kaldir
+```
+
 ## Gereksinimler
 
 - Windows 10 2004 (19041) veya üstü. Mica efekti için Windows 11.
@@ -177,7 +185,7 @@ L.T("Açık##tema")                        // aynı yazılan iki metni ayıran n
 
 - **Değişimler**: Her tarama `%LOCALAPPDATA%\Boyut\Taramalar\<kök>\` altında saklanır. Değişimler sayfası aynı kökün iki taramasını karşılaştırır, neyin büyüdüğünü, eklendiğini ve silindiğini ağaç olarak gösterir ve büyümenin çoğunun nereden geldiğini söyler. Komut satırında: `boyut diff C:\`.
 - **Güncelle (F5)**: Her tarama, NTFS değişiklik günlüğünün (USN Journal) o anki konumunu kaydeder. Güncelle yalnızca o tarihten beri değişen klasörleri yeniden listeler. Yönetici izni gerekmez, genellikle bir saniyenin altında biter. Günlük bu aralığı kapsamıyorsa (yeniden oluşturulmuş ya da taşmışsa) baştan tarar. Son taramalardan açılan sonuçlar da kendiliğinden güncellenir. Komut satırında: `boyut refresh C:\`.
-- **Arka plan izleme**: Ayarlar → Arka plan izleme. Görev Zamanlayıcı seçilen sürücüleri günde ya da saatte bir `Boyut.exe --monitor` ile tarar ve geçmişe ekler. Boş alan eşiğin altına düştüğünde ya da sürücü çok büyüdüğünde bildirim gösterir; bildirime tıklayınca Değişimler sayfası açılır. Kayıt sırasında bir kez yönetici izni istenir (MFT taraması için); verilmezse klasör taramasıyla çalışır. Her çalışmanın kaydı: `%LOCALAPPDATA%\Boyut\izleme.log`.
+- **Arka plan izleme**: Ayarlar → Arka plan izleme. Görev Zamanlayıcı seçilen sürücüleri günde ya da saatte bir `Boyut.exe --monitor` ile tarar ve geçmişe ekler. Boş alan eşiğin altına düştüğünde ya da sürücü çok büyüdüğünde bildirim gösterir; bildirime tıklayınca Değişimler sayfası açılır. Boyut `Program Files` altındaysa kayıt sırasında bir kez yönetici izni istenir ve hızlı MFT taraması kullanılır; başka klasörde ya da izin verilmezse klasör taramasıyla çalışır. Sebebi: en yüksek yetkiyle çalışan bir görevin exe'si, izinsiz programların değiştirebileceği bir klasörde durmamalı. Her çalışmanın kaydı: `%LOCALAPPDATA%\Boyut\izleme.log`.
 - **Windows 11 sağ tık menüsü**: `tools/register-modern-context-menu.ps1` betiği "Boyut ile analiz et" seçeneğini yeni menünün üst düzeyine ekler. Geliştirici Modu açık olmalıdır; betik imza ya da yönetici izni istemez. `Boyut.exe -Embedding`, `IExplorerCommand` uygulayan süreç dışı bir COM sunucusudur. Sürücü kökleri için klasik menü: `tools/register-context-menu.ps1`.
 
 ## Yol haritası
@@ -190,3 +198,7 @@ L.T("Açık##tema")                        // aynı yazılan iki metni ayıran n
 - [x] Tek örnek: bildirimden açılınca var olan pencereye geçme
 - [x] Ağ paylaşımları: `\\sunucu\paylaşım` yolları klasör taramasıyla okunur
 - [x] İngilizce arayüz
+
+## Lisans
+
+[MIT](LICENSE)

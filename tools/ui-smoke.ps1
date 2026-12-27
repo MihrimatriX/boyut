@@ -116,6 +116,16 @@ function Scan-InOpenWindow([string]$folder, [string]$expected) {
     Assert-Alive
 }
 
+# Presses a button that restarts Boyut and goes on with the new window.
+function Restart-With([string]$button) {
+    $old = $script:app
+    Activate $button
+    if (-not $old.WaitForExit(20000)) { throw 'Eski pencere kapanmadı.' }
+    $new = Get-Process Boyut -ErrorAction SilentlyContinue | Where-Object Id -ne $old.Id | Select-Object -First 1
+    if (-not $new) { throw 'Boyut yeniden başlamadı.' }
+    Attach $new
+}
+
 function Write-Bytes([string]$path, [int]$megabytes, [int]$seed) {
     New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
     $bytes = New-Object byte[] ($megabytes * 1MB)
@@ -218,12 +228,7 @@ Activate 'Dil'
 Activate 'English'
 (Find 'Dil').GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse()
 Shot '09-ayarlar-dil'
-$old = $script:app
-Activate 'Şimdi yeniden başlat'
-if (-not $old.WaitForExit(20000)) { throw 'Eski pencere kapanmadı.' }
-$new = Get-Process Boyut -ErrorAction SilentlyContinue | Where-Object Id -ne $old.Id | Select-Object -First 1
-if (-not $new) { throw 'Boyut yeniden başlamadı.' }
-Attach $new
+Restart-With 'Şimdi yeniden başlat'
 Shot '10-en-home'
 Find 'What shall we analyze?' | Out-Null
 Scan-InOpenWindow $demo 'Yeni klasör'
@@ -235,6 +240,14 @@ foreach ($page in 'Changes', 'Advanced search', 'Cleanup and types', '#SettingsI
     Shot ('12-en-' + $page.TrimStart('#'))
 }
 Find 'Settings' | Out-Null
+
+# CI runs as administrator without UAC prompts; elsewhere someone would have to answer the prompt.
+if ($env:CI) {
+    Restart-With 'Restart Boyut as administrator'
+    Find 'What shall we analyze?' | Out-Null
+    if ((Find 'What shall we analyze?').Current.IsOffscreen) { throw 'Yeniden başlayan pencere görünmüyor.' }
+    Shot '13-en-restarted'
+}
 
 Assert-Alive
 Write-Host 'Duman testi geçti.' -ForegroundColor Green

@@ -6,7 +6,7 @@ on:
   push:
     tags: ['v*']
   pull_request:
-    paths: ['.github/workflows/release.yml', 'build.ps1', 'Directory.Build.props', 'Directory.Packages.props']
+    paths: ['.github/workflows/release.yml', 'build.ps1', 'tools/kur.ps1', 'Directory.Build.props', 'Directory.Packages.props']
 
 permissions:
   contents: read
@@ -40,6 +40,20 @@ jobs:
           New-Item -ItemType Directory dist | Out-Null
           Compress-Archive artifacts/Boyut "dist/Boyut-win-$arch.zip"
           Compress-Archive artifacts/cli/* "dist/boyut-cli-win-$arch.zip"
+
+      # From the zip, as a user would do it; then removed again.
+      - name: Kurulum betiği
+        if: matrix.platform == 'x64'
+        shell: powershell
+        run: |
+          Expand-Archive dist/Boyut-win-x64.zip "$env:RUNNER_TEMP/zip"
+          $script = "$env:RUNNER_TEMP/zip/Boyut/kur.ps1"
+          $exe = "$env:ProgramFiles\Boyut\Boyut.exe"
+          $shortcut = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Boyut.lnk"
+          powershell -ExecutionPolicy Bypass -File $script
+          if ($LASTEXITCODE -or -not (Test-Path $exe) -or -not (Test-Path $shortcut)) { throw 'Kurulum eksik.' }
+          powershell -ExecutionPolicy Bypass -File $script -Kaldir
+          if ($LASTEXITCODE -or (Test-Path $exe) -or (Test-Path $shortcut)) { throw 'Kaldırma eksik.' }
 
       - uses: actions/upload-artifact@v7
         with:

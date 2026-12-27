@@ -136,11 +136,25 @@ public static class BackgroundMonitor
 
     // ---- Task Scheduler ---------------------------------------------------------------------
 
-    /// <summary>Registers the task; asks UAC once so the scans can use the MFT. Returns a sentence for the UI.</summary>
+    /// <summary>
+    /// A task with the highest rights starts this exe without asking. That is only safe where other programs cannot replace
+    /// the exe without administrator rights; from Downloads or a data folder it would hand those rights to anyone.
+    /// </summary>
+    private static bool IsInProtectedFolder =>
+        Exe.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) + "\\", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Registers the task; under Program Files asks UAC once so the scans can use the MFT. Returns a sentence for the UI.</summary>
     public static async Task<string> EnableAsync(bool hourly)
     {
         RegisterShellIntegration();
-        if (await CreateTaskAsync(hourly, highest: true))
+        if (!IsInProtectedFolder)
+        {
+            // Elevated only to replace a task that an earlier version registered with the highest rights.
+            if (await CreateTaskAsync(hourly, highest: false) || await CreateTaskAsync(hourly, highest: false, elevated: true))
+                return L.T("Arka plan taraması kuruldu; klasör taramasıyla (daha yavaş) çalışacak. Hızlı MFT taraması yönetici yetkisi ister; bu yetki yalnızca Boyut kur.ps1 ile Program Files altına kurulduğunda kullanılır.");
+            throw new IOException(L.T("Görev Zamanlayıcı'ya kayıt yapılamadı."));
+        }
+        if (await CreateTaskAsync(hourly, highest: true, elevated: true))
             return L.T("Arka plan taraması kuruldu: yönetici izniyle, hızlı MFT taramasıyla çalışacak.");
         if (await CreateTaskAsync(hourly, highest: false))
             return L.T("Yönetici izni verilmedi; arka plan taraması klasör taramasıyla (daha yavaş) çalışacak.");
@@ -157,11 +171,11 @@ public static class BackgroundMonitor
 
     public static async Task<bool> IsRegisteredAsync() => await SchtasksAsync($"/Query /TN \"{TaskName}\"", elevated: false) == 0;
 
-    private static async Task<bool> CreateTaskAsync(bool hourly, bool highest)
+    private static async Task<bool> CreateTaskAsync(bool hourly, bool highest, bool elevated = false)
     {
         string file = Path.Combine(Path.GetTempPath(), $"boyut-gorev-{Guid.NewGuid():N}.xml");
         await File.WriteAllTextAsync(file, TaskXml(hourly, highest), Encoding.Unicode);
-        try { return await SchtasksAsync($"/Create /TN \"{TaskName}\" /XML \"{file}\" /F", elevated: highest) == 0; }
+        try { return await SchtasksAsync($"/Create /TN \"{TaskName}\" /XML \"{file}\" /F", elevated) == 0; }
         finally { try { File.Delete(file); } catch (IOException) { } }
     }
 

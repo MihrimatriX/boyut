@@ -61,7 +61,7 @@
                     <TextBlock Style="{StaticResource SectionHeader}" Text="{services:T Key='Arka plan izleme'}" />
                     <TextBlock
                         Style="{StaticResource Secondary}"
-                        Text="{services:T Key='Boyut seçtiğiniz sürücüleri Windows Görev Zamanlayıcı ile düzenli olarak tarar ve tarama geçmişine ekler. Boş alan eşiğin altına düştüğünde ya da bir sürücü hızla büyüdüğünde bildirim gösterir; bildirime tıklayınca Değişimler sayfası açılır. Açarken Windows bir kez yönetici izni ister (hızlı MFT taraması için).'}"
+                        Text="{services:T Key='Boyut seçtiğiniz sürücüleri Windows Görev Zamanlayıcı ile düzenli olarak tarar ve tarama geçmişine ekler. Boş alan eşiğin altına düştüğünde ya da bir sürücü hızla büyüdüğünde bildirim gösterir; bildirime tıklayınca Değişimler sayfası açılır. Boyut Program Files altına kuruluysa hızlı MFT taraması kullanılır ve açarken Windows bir kez yönetici izni ister.'}"
                         TextWrapping="Wrap" />
                     <ToggleSwitch
                         x:Name="MonitorSwitch"
